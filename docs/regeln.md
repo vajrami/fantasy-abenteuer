@@ -11,12 +11,25 @@ Jeder Held ist einmal dran:
 Nach allen Helden beginnt die nächste Runde.
 
 ## Probe
-1 Würfel (W6) + passender Wert. Erfolg ab der Zielzahl (meist 5).
+W20 + passender Wert. Erfolg ab der Zielzahl (meist 12).
 Werte: Kraft, Geschick, Geist.
 
-## Kampf
-Held würfelt W6 + Kraft (Magierin: Geist). Ab der Abwehr des Gegners: 2 Schaden. Sonst verliert der Held Leben (Angriff des Gegners).
-Helden auf demselben Feld kämpfen gemeinsam.
+## Konfrontation
+Vor **jedem** Kampf gibt es zuerst die Wahl: **Reden** oder **Kämpfen**.
+
+### Reden
+- Die Figur sagt oder tut etwas Typisches. Die Gruppe wählt 1 von 3 Antworten.
+- Richtig: Die Konfrontation ist gelöst, es gibt die gleiche Belohnung wie beim Sieg.
+- Falsch: Der Kampf beginnt, der Gegner greift zuerst an.
+- Nur ein Versuch. Der Endgegner braucht 3 richtige Antworten hintereinander.
+
+### Kämpfen (vereinfacht nach dem D&D-Grundsystem, SRD, CC BY 4.0)
+- Angriff: W20 + Angriffsbonus. Ab der Rüstung des Ziels ist es ein Treffer.
+- Treffer: fester Schaden des Angreifers wird vom Leben abgezogen.
+- Eine 20 trifft immer und macht doppelten Schaden. Eine 1 geht immer daneben.
+- Reihenfolge: erst die Helden, dann die Gegner.
+
+Hinweis: Heldenwerte und Fähigkeiten werden in Schritt 1a auf W20 angepasst.
 
 ## 0 Leben
 Der Held ist ohnmächtig, setzt eine Runde aus und kehrt mit halbem Leben ins Dorf zurück.
@@ -29,6 +42,11 @@ Der Held ist ohnmächtig, setzt eine Runde aus und kehrt mit halbem Leben ins Do
 | Waldläufer | 10 | 2 | 2 | 0 | sieht Nachbarfelder |
 | Heilerin | 9 | 1 | 1 | 2 | heilt 3 Leben statt Angriff |
 | Dieb | 9 | 1 | 3 | 0 | 1x pro Runde neu würfeln |
+
+## Figuren mit echten Eigenschaften
+- Nur Spitznamen, keine echten Namen oder privaten Angaben.
+- Liebevoll und humorvoll, nichts Verletzendes. Am besten wissen die Personen Bescheid.
+- Vor einer Veröffentlichung kommen diese Texte aus dem öffentlichen Code in die geschützte Datenbank.
 
 ## Spielerzahl
 Leben von Endgegner = 6 + 4 x Spielerzahl. Feinabstimmung mit `balance-check`.
