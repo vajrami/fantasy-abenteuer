@@ -1,21 +1,26 @@
 {
- "name":"Schatten der Ruine","start":"dorf","ziel":"ruine","runden":12,"siegelNoetig":3,
+ "name":"Die letzte Laterne","start":"dorf","ziel":"ruine","runden":12,"siegelNoetig":3,
+ "intro":"Jede Nacht kriechen Schatten aus der Ruine von Vael nach Nebelfurt. Drei Lichtsiegel sind verschollen. Bringt sie zurück und entzündet die Ewige Laterne, bevor in zwölf Nächten der Neumond kommt.",
  "felder":[
-  {"id":"dorf","name":"Dorf","art":"dorf","x":180,"y":440},
-  {"id":"feld","name":"Felder","art":"wiese","x":85,"y":400},
-  {"id":"bach","name":"Bach","art":"wasser","x":275,"y":395},
-  {"id":"wald","name":"Dunkelwald","art":"wald","x":55,"y":315,"gegner":true},
-  {"id":"kreuz","name":"Wegkreuz","art":"wiese","x":170,"y":340},
-  {"id":"muehle","name":"Alte Mühle","art":"haus","x":300,"y":305,"gegner":true},
-  {"id":"hain","name":"Steinhain","art":"wald","x":70,"y":220,"gegner":true,"siegel":true},
-  {"id":"bruecke","name":"Brücke","art":"wasser","x":185,"y":250},
-  {"id":"sumpf","name":"Sumpf","art":"wasser","x":300,"y":215,"gegner":true,"siegel":true},
-  {"id":"huegel","name":"Grabhügel","art":"berg","x":60,"y":125},
-  {"id":"turm","name":"Wachturm","art":"haus","x":180,"y":160,"gegner":true,"siegel":true},
-  {"id":"pass","name":"Felsenpass","art":"berg","x":295,"y":125},
-  {"id":"ruine","name":"Ruine","art":"ruine","x":180,"y":55}
+  {"id":"dorf","name":"Nebelfurt","x":180,"y":545,"text":"Euer Dorf. Hinter jedem Fenster brennt eine Kerze."},
+  {"id":"feld","name":"Gerstenfelder","x":75,"y":495,"text":"Die Ähren sind grau vom Frost. Eine Vogelscheuche zeigt stumm nach Norden."},
+  {"id":"bach","name":"Silberbach","x":285,"y":490,"text":"Das Wasser flüstert Namen. Zum Glück nicht eure."},
+  {"id":"kreuz","name":"Dreiwegestein","x":175,"y":440,"text":"Ein alter Stein mit drei Pfeilen. Jemand hat „Umkehren“ dazugekritzelt."},
+  {"id":"wald","name":"Flüsterwald","x":62,"y":395,"text":"Die Bäume stehen so dicht, dass der Tag hier aufgibt.",
+   "wesen":{"name":"Nebelwolf","bild":"wolf","frage":{"text":"„Ich folge dir bei Sonne und verlasse dich im Dunkeln. Wer bin ich?“","antworten":["Dein Hund","Dein Schatten","Der Mond"],"richtig":1}}},
+  {"id":"muehle","name":"Kummermühle","x":296,"y":385,"text":"Das Mühlrad dreht sich, obwohl kein Wind geht.",
+   "wesen":{"name":"Mehlgeist","bild":"geist","frage":{"text":"„Ich habe einen Bart und bin doch kein Mann. Ich öffne Türen. Was bin ich?“","antworten":["Eine Ziege","Ein Türsteher","Ein Schlüssel"],"richtig":2}}},
+  {"id":"bruecke","name":"Rabenbrücke","x":180,"y":330,"text":"Hundert Raben sitzen auf dem Geländer und zählen euch."},
+  {"id":"hain","name":"Kreis der Alten","x":72,"y":285,"siegel":true,"text":"Sieben Steine summen leise. In ihrer Mitte glimmt Licht.",
+   "wesen":{"name":"Steinwächter","bild":"waechter","frage":{"text":"„Je mehr du von mir wegnimmst, desto größer werde ich.“","antworten":["Ein Loch","Ein Berg","Ein Feuer"],"richtig":0}}},
+  {"id":"sumpf","name":"Irrlichtmoor","x":292,"y":275,"siegel":true,"text":"Kleine blaue Flammen tanzen über schwarzem Wasser.",
+   "wesen":{"name":"Irrlicht","bild":"licht","frage":{"text":"„Was kann man brechen, ohne es anzufassen?“","antworten":["Ein Versprechen","Einen Stein","Das Wasser"],"richtig":0}}},
+  {"id":"turm","name":"Aschenturm","x":180,"y":215,"siegel":true,"text":"Eine verbrannte Sternwarte. Oben bewegt sich etwas Großes.",
+   "wesen":{"name":"Aschenrabe","bild":"rabe","frage":{"text":"„Ich habe Städte ohne Häuser und Flüsse ohne Wasser.“","antworten":["Ein Traum","Eine Landkarte","Die Wüste"],"richtig":1}}},
+  {"id":"huegel","name":"Hünengräber","x":68,"y":180,"text":"Die alten Könige schlafen. Seid höflich und leise."},
+  {"id":"pass","name":"Wolfspass","x":294,"y":170,"text":"Eisiger Wind. Von hier seht ihr die schwarzen Türme von Vael."},
+  {"id":"ruine","name":"Ruine Vael","x":180,"y":105,"text":"Die große Laterne hängt kalt über dem zerbrochenen Tor."}
  ],
  "wege":[["dorf","feld"],["dorf","bach"],["dorf","kreuz"],["feld","wald"],["feld","kreuz"],["bach","muehle"],["bach","kreuz"],["wald","hain"],["kreuz","bruecke"],["muehle","sumpf"],["hain","bruecke"],["hain","huegel"],["bruecke","sumpf"],["bruecke","turm"],["sumpf","pass"],["huegel","turm"],["turm","pass"],["huegel","ruine"],["turm","ruine"],["pass","ruine"]],
- "gegner":{"name":"Schattenwesen","leben":6,"lebenJeWeiterenHeld":2,"angriff":3,"ruestung":12,"schaden":3,
-  "frage":{"text":"Das Schattenwesen zischt: „Was wird größer, je mehr man davon wegnimmt?“","antworten":["Ein Loch","Ein Berg","Ein Feuer"],"richtig":0}}
+ "kampf":{"leben":6,"lebenJeWeiterenHeld":2,"angriff":3,"ruestung":12,"schaden":3}
 }

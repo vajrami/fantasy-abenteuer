@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Schatten der Ruine</title><link rel="stylesheet" href="css/stil.css"></head>
+<title>Die letzte Laterne</title><link rel="stylesheet" href="css/stil.css"></head>
 <body><main id="spiel"></main>
 <script type="module">
 import {starte} from './js/ansicht.js';
 const lade=p=>fetch(p).then(r=>r.json());
-starte(document.getElementById('spiel'),await lade('daten/abenteuer-01.json'),await lade('daten/helden.json'));
+starte(document.getElementById('spiel'),await lade('daten/abenteuer-01.json'),await lade('daten/helden.json'),await fetch('bilder/karte.svg').then(r=>r.text()));
 </script></body></html>

@@ -1,58 +1,75 @@
-import {neuesSpiel,anwenden,nachbarn,gegnerHier} from './regeln.js';
-const SYMBOL={dorf:'M-11 8V-2L0 -11L11 -2V8ZM-3 8V1H3V8',wiese:'M-10 7q3-12 5 0M-2 7q3-16 5 0M6 7q2-10 4 0',
- wald:'M-6 9V4M-13 4L-6 -10L1 4ZM6 10V6M0 6L7 -7L13 6Z',wasser:'M-12 -3q4-5 8 0t8 0t8 0M-12 5q4-5 8 0t8 0t8 0',
- haus:'M-7 10V-8H-3V-4H3V-8H7V10ZM-2 10V3H2V10',berg:'M-13 8L-4 -9L2 1L6 -5L13 8Z',ruine:'M-12 10V-8H-7V-2L-3 -5V10M3 10V-1L7 -6L12 -10V10M-12 10H12'};
-export function starte(wurzel,ab,helden){
+import {neuesSpiel,anwenden,nachbarn,gegnerHier,feld} from './regeln.js';
+const WESEN={
+ wolf:'M14 62L20 30L14 8L34 22L46 22L66 8L60 30L66 62L40 74ZM28 38l8 4M52 38l-8 4M34 58l6 6l6-6',
+ geist:'M18 74V34C18 2 62 2 62 34V74l-8-8l-7 8l-7-8l-7 8l-7-8ZM31 34v6M49 34v6M34 52q6 8 12 0',
+ waechter:'M22 74L16 36L26 10H54L64 36L58 74ZM26 32h10M44 32h10M32 54h16M40 10l-4 14l6 8',
+ licht:'M40 6C52 26 64 34 62 50C60 76 20 76 18 50C17 38 26 32 30 22C34 34 40 34 40 6ZM32 50v4M48 50v4',
+ rabe:'M8 44L30 30C34 8 62 8 62 28L76 36L60 40C62 60 44 70 28 62L8 74L18 54ZM50 24h2M30 42q14 4 16 16'};
+export function starte(wurzel,ab,helden,kartenbild){
   let z=null; const wahl=new Set(['krieger']);
   const tu=a=>{z=anwenden(z,ab,a);zeichne();};
-  const knopf=(text,fn,aus)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.disabled=!!aus;return b;};
   const el=(tag,text,klasse)=>{const e=document.createElement(tag);e.textContent=text||'';if(klasse)e.className=klasse;return e;};
+  const knopf=(text,fn,klasse)=>{const b=el('button',text,klasse);b.onclick=fn;return b;};
+  const siegel=n=>'✹'.repeat(n)+'✧'.repeat(Math.max(0,ab.siegelNoetig-n));
   function start(){
-    wurzel.replaceChildren(el('h1',ab.name),el('p','Wählt 1 bis 5 Helden.'));
+    const titel=el('header','','titel');
+    titel.innerHTML='<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="66" r="34" fill="#f2c14e" opacity=".35"/><path d="M60 8v14M44 34l16-14l16 14M42 36h36M46 36l-4 56h36l-4-56M40 92h40v8H40z" fill="none" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><path d="M60 50c14 16 10 32 0 32s-14-16 0-32z" fill="#d9822b" stroke="#2b2118" stroke-width="2"/></svg>';
+    titel.append(el('h1',ab.name),el('p',ab.intro));
+    wurzel.replaceChildren(titel,el('h2','Wer zieht los? (1–5)'));
+    const liste=el('div','','helden');
     for(const h of helden){
-      const b=knopf(`${h.zeichen} ${h.name} · ${h.leben} Leben`,()=>{wahl.has(h.id)?wahl.delete(h.id):wahl.add(h.id);start();});
-      if(wahl.has(h.id)) b.className='gewaehlt';
-      wurzel.append(b);
+      const b=knopf('',()=>{wahl.has(h.id)?wahl.delete(h.id):wahl.add(h.id);start();},wahl.has(h.id)?'held gewaehlt':'held');
+      b.setAttribute('aria-pressed',wahl.has(h.id));
+      const m=el('span',h.zeichen,'wappen');m.style.background=h.farbe;
+      b.append(m,el('b',h.name),el('small',`♥ ${h.leben} · Angriff +${h.angriff}`));liste.append(b);
     }
-    wurzel.append(knopf('Abenteuer beginnen',()=>{z=neuesSpiel(ab,helden,[...wahl],Date.now()%100000);zeichne();},!wahl.size));
+    const los=knopf('Die Laterne ruft',()=>{z=neuesSpiel(ab,helden,[...wahl],Date.now()%100000);zeichne();scrollTo(0,0);},'haupt');
+    los.disabled=!wahl.size; wurzel.append(liste,los);
   }
   function karte(){
     const h=z.helden[z.dran];
     const ziele=z.status==='laeuft'&&!gegnerHier(z)?nachbarn(ab,h.ort):[];
-    const F=Object.fromEntries(ab.felder.map(f=>[f.id,f]));
-    let s='<svg viewBox="0 0 360 490" role="group" aria-label="Karte">';
-    for(const [a,b] of ab.wege) s+=`<path class="weg" d="M${F[a].x} ${F[a].y}Q${(F[a].x+F[b].x)/2+8} ${(F[a].y+F[b].y)/2-6} ${F[b].x} ${F[b].y}"/>`;
+    let s='<svg class="ebene" viewBox="0 0 360 600" role="group" aria-label="Karte">';
     for(const f of ab.felder){
       const auf=z.offen.includes(f.id)||f.id===ab.ziel;
-      s+=`<g class="feld ${ziele.includes(f.id)?'ziel':''}" data-id="${f.id}" transform="translate(${f.x} ${f.y})" tabindex="0" aria-label="${auf?f.name:'Unbekanntes Feld'}"><circle r="27"/>`;
-      s+=auf?`<path class="bild" d="${SYMBOL[f.art]}"/>`:'<text y="7" class="frage">?</text>';
-      if(auf) s+=`<text y="41" class="name">${f.name}</text>`;
-      if(z.gegner[f.id]) s+='<text x="20" y="-17" class="feind">☠</text>';
+      s+=`<g class="feld${ziele.includes(f.id)?' ziel':''}${auf?' auf':''}" data-id="${f.id}" transform="translate(${f.x} ${f.y})" tabindex="0" aria-label="${auf?f.name:'Unbekannter Ort'}"><circle class="glut" r="24"/><circle class="ort" r="15"/>`;
+      if(!auf) s+='<text y="6" class="frage">?</text>';
+      else{ s+=`<text y="30" class="name">${f.name}</text>`; if(z.gegner[f.id]) s+='<text y="6" class="feind">☠</text>'; else if(f.siegel) s+='<text y="6">✹</text>'; }
       const da=z.helden.filter(x=>x.ort===f.id);
-      da.forEach((x,i)=>{const px=(i-(da.length-1)/2)*15;s+=`<circle class="figur ${x.id===h.id?'aktiv':''}" cx="${px}" cy="-24" r="10" fill="${x.farbe}"/><text class="marke" x="${px}" y="-20">${x.zeichen}</text>`;});
+      da.forEach((x,i)=>{const px=(i-(da.length-1)/2)*17;s+=`<g transform="translate(${px} -19)"><g class="${x.id===h.id?'aktiv':''}"><path d="M0 14L-9 2A11 11 0 1 1 9 2Z" fill="${x.farbe}" stroke="#fff6dc" stroke-width="1.5"/><text class="marke" y="-1">${x.zeichen}</text></g></g>`;});
       s+='</g>';
     }
-    return s+'</svg>';
+    return kartenbild+s+'</svg>';
   }
   function zeichne(){
     const h=z.helden[z.dran];
-    wurzel.replaceChildren(el('div',`Runde ${z.runde}/${ab.runden} · Siegel ${z.siegel}/${ab.siegelNoetig}`,'kopf'));
-    const k=document.createElement('div');k.innerHTML=karte();wurzel.append(k);
-    k.querySelectorAll('.feld.ziel').forEach(g=>{const los=()=>tu({typ:'bewegen',ziel:g.dataset.id});g.onclick=los;g.onkeydown=e=>{if(e.key==='Enter')los();};});
-    const tafel=el('div','','tafel');wurzel.append(tafel);
-    if(z.status!=='laeuft'){tafel.append(el('h2',z.status==='gewonnen'?'Gewonnen!':'Verloren!'),knopf('Neues Spiel',start));}
-    else{
-      tafel.append(el('h2',`${h.zeichen} ${h.name} ist dran · ${h.leben}/${h.max} Leben`));
-      const g=gegnerHier(z);
-      if(!g) tafel.append(el('p','Tippe auf ein leuchtendes Feld.'),knopf('Rasten (+2 Leben)',()=>tu({typ:'rasten'})));
-      else{
-        tafel.append(el('p',`☠ ${ab.gegner.name} · ${g.leben} Leben`));
-        if(!g.geredet){tafel.append(el('p',ab.gegner.frage.text));
-          ab.gegner.frage.antworten.forEach((t,i)=>tafel.append(knopf('Reden: '+t,()=>tu({typ:'reden',antwort:i}))));}
-        tafel.append(knopf('Kämpfen (W20)',()=>tu({typ:'kaempfen'})));
+    const kopf=el('div','','kopf');kopf.append(el('span',`☾ Nacht ${Math.min(z.runde,ab.runden)}/${ab.runden}`),el('span',`Siegel ${siegel(z.siegel)}`));
+    const k=el('div','','karte');k.innerHTML=karte();
+    const tafel=el('section','','tafel');
+    wurzel.replaceChildren(kopf,k,tafel);
+    k.querySelectorAll('.feld.ziel').forEach(g=>{const los=()=>tu({typ:'bewegen',ziel:g.dataset.id});g.onclick=los;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();los();}};});
+    if(z.status!=='laeuft'){
+      const sieg=z.status==='gewonnen';
+      tafel.append(el('h2',sieg?'Die Laterne brennt!':'Der Neumond ist da'),el('p',sieg?'Warmes Licht flutet das Tal. In Nebelfurt läuten die Glocken.':'Der letzte Funke erlischt. Vielleicht wagt es ein neuer Trupp.'),knopf('Neue Reise',start,'haupt'));
+    }else{
+      const wer=el('div','','wer');const m=el('span',h.zeichen,'wappen');m.style.background=h.farbe;
+      wer.append(m,el('b',`${h.name} ist dran`),el('span',`♥ ${h.leben}/${h.max}`,'leben'));tafel.append(wer);
+      if(z.wurf) tafel.append(el('div',String(z.wurf),'w20'));
+      const g=gegnerHier(z), ort=feld(ab,h.ort);
+      if(!g){
+        if(z.szene){const f=feld(ab,z.szene);tafel.append(el('h3',f.name),el('p',f.text));}
+        tafel.append(el('p','Tippe auf einen leuchtenden Ort.','hinweis'),knopf('Am Feuer rasten (+2 ♥)',()=>tu({typ:'rasten'})));
+      }else{
+        const w=ort.wesen, b=el('div','','wesen');
+        b.innerHTML=`<svg viewBox="0 0 80 80" aria-hidden="true"><path d="${WESEN[w.bild]}"/></svg>`;
+        b.append(el('h3',w.name),el('small',`♥ ${g.leben}`));
+        tafel.append(el('p',ort.text),b);
+        if(!g.geredet){tafel.append(el('p',w.frage.text,'spruch'));
+          w.frage.antworten.forEach((t,i)=>tafel.append(knopf('💬 '+t,()=>tu({typ:'reden',antwort:i}))));}
+        tafel.append(knopf('⚔ Kämpfen',()=>tu({typ:'kaempfen'}),'haupt'));
       }
     }
-    const log=el('ul','','log');z.log.slice(-4).reverse().forEach(t=>log.append(el('li',t)));wurzel.append(log);
+    const log=el('ul','','log');z.log.slice(-4).reverse().forEach(t=>log.append(el('li',t)));tafel.append(log);
   }
   start();
 }

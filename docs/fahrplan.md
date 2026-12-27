@@ -1,6 +1,6 @@
 # Fahrplan
 
-Status: Einrichtung fertig, Grundgerüst mit Karte spielbar.
+Status: Grundgerüst spielbar, mit Welt (`docs/welt.md`) und illustrierter Karte (`python3 tools/karte.py`).
 
 ## Schritt 1: ein Gerät
 - [x] 1a Spiellogik `regeln.js` mit Tests

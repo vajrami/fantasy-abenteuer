@@ -15,7 +15,7 @@ test('richtige Antwort löst die Begegnung',()=>{
   let z=neuesSpiel(ab,helden,['krieger']);
   for(const ziel of ['feld','wald']) z=anwenden(z,ab,{typ:'bewegen',ziel});
   assert.ok(gegnerHier(z));
-  z=anwenden(z,ab,{typ:'reden',antwort:0});
+  z=anwenden(z,ab,{typ:'reden',antwort:ab.felder.find(f=>f.id==='wald').wesen.frage.richtig});
   assert.ok(!gegnerHier(z));
 });
 test('1 bis 5 Helden: Partien enden immer',()=>{

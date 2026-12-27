@@ -1,6 +1,6 @@
 # Konzept
 
-**Geschichte:** Ein Dorf wird jede Nacht von Schatten aus einer alten Ruine heimgesucht.
+**Geschichte:** siehe `docs/welt.md`.
 
 **Helden:** Krieger, Magierin, Waldläufer, Heilerin, Dieb.
 
