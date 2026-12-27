@@ -29,19 +29,13 @@ Vor **jedem** Kampf gibt es zuerst die Wahl: **Reden** oder **Kämpfen**.
 - Eine 20 trifft immer und macht doppelten Schaden. Eine 1 geht immer daneben.
 - Reihenfolge: erst die Helden, dann die Gegner.
 
-Hinweis: Heldenwerte und Fähigkeiten werden in Schritt 1a auf W20 angepasst.
+Aktuelle Werte: `spiel/daten/helden.json`. Fähigkeiten kommen später.
 
 ## 0 Leben
 Der Held ist ohnmächtig, setzt eine Runde aus und kehrt mit halbem Leben ins Dorf zurück.
 
 ## Helden
-| Held | Leben | Kraft | Geschick | Geist | Fähigkeit |
-|---|---|---|---|---|---|
-| Krieger | 12 | 3 | 1 | 0 | fängt Schaden für Gefährten ab |
-| Magierin | 8 | 0 | 1 | 3 | 1x pro Kampf: 4 Schaden |
-| Waldläufer | 10 | 2 | 2 | 0 | sieht Nachbarfelder |
-| Heilerin | 9 | 1 | 1 | 2 | heilt 3 Leben statt Angriff |
-| Dieb | 9 | 1 | 3 | 0 | 1x pro Runde neu würfeln |
+Krieger, Magierin, Waldläufer, Heilerin, Dieb (Werte in `spiel/daten/helden.json`).
 
 ## Figuren mit echten Eigenschaften
 - Nur Spitznamen, keine echten Namen oder privaten Angaben.

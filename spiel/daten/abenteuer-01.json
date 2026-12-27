@@ -1,0 +1,21 @@
+{
+ "name":"Schatten der Ruine","start":"dorf","ziel":"ruine","runden":12,"siegelNoetig":3,
+ "felder":[
+  {"id":"dorf","name":"Dorf","art":"dorf","x":180,"y":440},
+  {"id":"feld","name":"Felder","art":"wiese","x":85,"y":400},
+  {"id":"bach","name":"Bach","art":"wasser","x":275,"y":395},
+  {"id":"wald","name":"Dunkelwald","art":"wald","x":55,"y":315,"gegner":true},
+  {"id":"kreuz","name":"Wegkreuz","art":"wiese","x":170,"y":340},
+  {"id":"muehle","name":"Alte Mühle","art":"haus","x":300,"y":305,"gegner":true},
+  {"id":"hain","name":"Steinhain","art":"wald","x":70,"y":220,"gegner":true,"siegel":true},
+  {"id":"bruecke","name":"Brücke","art":"wasser","x":185,"y":250},
+  {"id":"sumpf","name":"Sumpf","art":"wasser","x":300,"y":215,"gegner":true,"siegel":true},
+  {"id":"huegel","name":"Grabhügel","art":"berg","x":60,"y":125},
+  {"id":"turm","name":"Wachturm","art":"haus","x":180,"y":160,"gegner":true,"siegel":true},
+  {"id":"pass","name":"Felsenpass","art":"berg","x":295,"y":125},
+  {"id":"ruine","name":"Ruine","art":"ruine","x":180,"y":55}
+ ],
+ "wege":[["dorf","feld"],["dorf","bach"],["dorf","kreuz"],["feld","wald"],["feld","kreuz"],["bach","muehle"],["bach","kreuz"],["wald","hain"],["kreuz","bruecke"],["muehle","sumpf"],["hain","bruecke"],["hain","huegel"],["bruecke","sumpf"],["bruecke","turm"],["sumpf","pass"],["huegel","turm"],["turm","pass"],["huegel","ruine"],["turm","ruine"],["pass","ruine"]],
+ "gegner":{"name":"Schattenwesen","leben":6,"lebenJeWeiterenHeld":2,"angriff":3,"ruestung":12,"schaden":3,
+  "frage":{"text":"Das Schattenwesen zischt: „Was wird größer, je mehr man davon wegnimmt?“","antworten":["Ein Loch","Ein Berg","Ein Feuer"],"richtig":0}}
+}

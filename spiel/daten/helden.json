@@ -1,0 +1,7 @@
+[
+ {"id":"krieger","name":"Krieger","zeichen":"⚔","farbe":"#8c2f1b","leben":12,"angriff":5,"schaden":4,"ruestung":14},
+ {"id":"magierin","name":"Magierin","zeichen":"✦","farbe":"#3d3a7c","leben":8,"angriff":5,"schaden":5,"ruestung":11},
+ {"id":"waldlaeufer","name":"Waldläufer","zeichen":"➶","farbe":"#4b5d2a","leben":10,"angriff":5,"schaden":3,"ruestung":13},
+ {"id":"heilerin","name":"Heilerin","zeichen":"✚","farbe":"#1f6470","leben":9,"angriff":3,"schaden":3,"ruestung":12},
+ {"id":"dieb","name":"Dieb","zeichen":"🗝","farbe":"#5a3a1e","leben":9,"angriff":4,"schaden":3,"ruestung":13}
+]

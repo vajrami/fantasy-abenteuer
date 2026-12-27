@@ -1,11 +1,11 @@
 # Fahrplan
 
-Status: Einrichtung fertig, noch kein Spielcode.
+Status: Einrichtung fertig, Grundgerüst mit Karte spielbar.
 
 ## Schritt 1: ein Gerät
-- [ ] 1a Spiellogik `regeln.js` mit Tests
-- [ ] 1b Daten: Helden und Abenteuer 1
-- [ ] 1c Oberfläche: Heldenwahl, Karte, Würfel
+- [x] 1a Spiellogik `regeln.js` mit Tests
+- [x] 1b (Platzhalter-Gegner) Daten: Helden und Abenteuer 1
+- [x] 1c (einfache Fassung) Oberfläche: Heldenwahl, Karte, Würfel
 - [ ] 1d Balance prüfen (1–5 Spieler)
 
 ## Danach
