@@ -7,3 +7,11 @@
 - Nur eigene Figuren, Texte und Grafiken, keine geschützten Marken.
 - Keine Passwörter oder geheimen Schlüssel ins Repo. Der öffentliche Supabase-Schlüssel ist nur mit aktivierter Row Level Security erlaubt.
 - Konzept: `docs/konzept.md`. Stand und nächste Schritte: `docs/fahrplan.md`.
+
+## Arbeitsweise
+- Zuerst `docs/fahrplan.md` lesen, dann nur die Dateien, die die Aufgabe braucht.
+- Regeln: `docs/regeln.md`. Aufbau: `docs/architektur.md`. Optik: `docs/stil.md`.
+- Eine Aufgabe pro Sitzung, klein halten.
+- Fertig heißt: `node --test` ist grün, im Handyformat geprüft, Fahrplan aktualisiert.
+- Regeländerungen zuerst in `docs/regeln.md`, dann im Code.
+- Unteragenten nur, wenn der Nutzer es möchte (kostet mehr Verbrauch).
