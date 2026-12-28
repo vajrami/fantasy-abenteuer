@@ -10,6 +10,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Zahlen, Namen und Aussehen je an einer Stelle; Quests sind reiner Inhalt (`docs/quests.md`), Werte gehen in die nächste Quest mit
 - [x] Quest 2 in der App, mit Karte von Kesselbach
 - [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
+- [x] Skills für Browsertest (`playwright-cli`) und Datenbank (`supabase`), Spieltest mit mehreren Handys (`tools/spieltest.js`)
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen

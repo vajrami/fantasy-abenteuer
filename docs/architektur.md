@@ -21,6 +21,7 @@ supabase/functions/spiel/    der Server (Edge Function "spiel")
   index.js                   Verbindung zur Datenbank
 supabase/migrations/         Tabellen
 tools/server.js              Testserver ohne Datenbank
+tools/spieltest.js           Spieltest im Browser mit Leiter und mehreren Handys
 tools/vorschau-app.html      alles auf einem Gerät, ohne Server
 tests/                       node --test
 ```
