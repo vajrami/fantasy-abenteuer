@@ -153,6 +153,7 @@ a.knopf{display:block;text-align:center;color:var(--tinte);background:var(--dunk
 .grossbild .kopf h1{font-size:clamp(24px,3vw,44px)}
 .grossbild .kopfzeile{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .grossbild .kopf .leise{color:var(--nav-schrift)}
+.grossbild .gruppe-liste li{flex-wrap:wrap}.grossbild .gruppe-liste li>div{min-width:7em}
 @media(min-width:800px){
  .grossbild main{grid-template-columns:auto minmax(0,1fr);gap:28px;padding:20px 28px;font-size:22px}
  .grossbild .buehne{width:min(56vw,calc((100vh - 190px) * 360 / 470))}
