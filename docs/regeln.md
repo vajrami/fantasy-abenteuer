@@ -9,10 +9,19 @@ Ein Spielleiter und 1 bis 5 Helden, jeder mit eigenem Handy. Gespielt wird am Ti
 Jeder Held hat 3 Aktionspunkte. 1 Punkt kostet jeweils:
 - ein Feld laufen
 - eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)
-- Beutel an einen Helden auf demselben Feld geben
+- Beutel an einen Helden auf demselben Feld geben (beliebig viele auf einmal)
+- etwas anderes tun, zum Beispiel etwas aufheben oder mithelfen
 - rasten (2 Leben zurück) oder jemandem aufhelfen (steht mit 3 Leben auf)
 
-Waren alle dran, beginnt die nächste Runde. Die App prüft die Aktionspunkte noch nicht, das macht der Tisch.
+Waren alle dran, beginnt die nächste Runde.
+
+Die App zählt die Punkte in den Runden mit (nicht beim König und nicht nach der Glocke). Wo die Figuren stehen, weiß sie nicht: Ob zwei auf demselben Feld sind, prüft der Tisch.
+- Der Schurke läuft einmal pro Zug gratis. Der Heiler heilt 3 Leben für 1 Punkt, auch sich selbst.
+- Vertippt? Alles außer dem Würfeln kann man in derselben Runde zurücknehmen.
+- Der Spielleiter sieht, wer noch Punkte hat, und kann sie ändern.
+
+## Allein spielen
+Wer als einziger Mensch mit dem Spielleiter spielt, kann auf seinem Handy eine zweite Figur dazunehmen und oben zwischen beiden wechseln. Jede Figur hat eigene Werte, Punkte, Post und Loyalität.
 
 ## Probe
 So viele W6 wie der Wert des Helden. Jede 4, 5 oder 6 ist ein Erfolg. Für jeden anderen Helden auf dem Feld gibt es 1 Würfel dazu, höchstens 2.

@@ -14,6 +14,7 @@ export const HELDEN = {
 export const FERTIGKEITEN = { reden: 'Reden', drohen: 'Drohen', wahrnehmung: 'Wahrnehmung', kampf: 'Kampf' };
 const ARTEN = ['geheim', 'teilen', 'neutral'];
 const RUNDEN = { 2: 7, 3: 6, 4: 5, 5: 5 };
+export const PUNKTE = 3; // Aktionspunkte pro Zug
 
 const grenze = (zahl, min, max) => Math.min(max, Math.max(min, zahl));
 const ganz = (wert) => (Number.isInteger(wert) && Math.abs(wert) <= 20 ? wert : fehler('Das ist keine gültige Zahl.'));
@@ -54,6 +55,16 @@ export function beitreten(alt, { held: id, name, tokenHash }) {
   merke(z, `${spieler} ist dabei: ${HELDEN[id].klasse}.`);
   return z;
 }
+
+// Gezählt wird nur in den Runden, nicht beim König und nicht nach der Glocke.
+const zugZeit = (z) => z.phase === 'quest' && z.runde >= 1 && z.runde <= z.runden;
+// Der Zug eines Helden. In einer neuen Runde sind alle Punkte wieder da.
+const zugVon = (z, h) => (h.zug?.runde === z.runde ? h.zug
+  : { runde: z.runde, punkte: PUNKTE, probe: false, gratis: h.id === 'schurke' ? 1 : 0, zurueck: [] });
+const eigene = (z, h) => (h.tokenHash ? z.helden.filter((x) => x.tokenHash === h.tokenHash) : [h]);
+// Eine zweite Figur gibt es nur, wenn kein anderer Mensch in der Runde ist.
+const darfZweite = (z, h) => z.phase !== 'ende' && eigene(z, h).length === 1
+  && z.helden.every((x) => x.frei || x.tokenHash === h.tokenHash);
 
 export function wuerfelzahl(z, id, fertigkeit) {
   let n = HELDEN[id][fertigkeit];
@@ -110,9 +121,79 @@ const SPIELER = {
   probe(z, id, a, inhalt, zufall) {
     if (!Object.hasOwn(FERTIGKEITEN, a.fertigkeit)) fehler('Diese Probe gibt es nicht.');
     if (z.phase !== 'quest') fehler('Gewürfelt wird erst in der Quest.');
-    if (held(z, id).leben === 0) fehler('Du liegst am Boden. Jemand muss dir aufhelfen.');
+    const h = held(z, id);
+    if (h.leben === 0) fehler('Du liegst am Boden. Jemand muss dir aufhelfen.');
+    if (zugZeit(z)) {
+      const zug = zugVon(z, h);
+      if (zug.probe) fehler('In diesem Zug hast du schon gewürfelt.');
+      if (!zug.punkte) fehler('Du hast keinen Aktionspunkt mehr.');
+      h.zug = { ...zug, punkte: zug.punkte - 1, probe: true };
+    }
     wirf(z, zufall, id, a.fertigkeit, grenze(ganz(a.extra ?? 0), -3, 4));
     if (a.fertigkeit === 'drohen' && z.ruf > 0) { z.ruf--; merke(z, 'Drohen kostet 1 Ruf.'); }
+  },
+  // Alles, was Aktionspunkte kostet, außer Würfeln.
+  zug(z, id, a) {
+    const h = held(z, id);
+    if (!zugZeit(z)) fehler('Aktionspunkte gibt es erst in den Runden.');
+    if (h.leben === 0) fehler('Du liegst am Boden. Jemand muss dir aufhelfen.');
+    const zug = structuredClone(zugVon(z, h));
+    const gratis = a.tat === 'schritt' && zug.gratis > 0;
+    if (!gratis && !zug.punkte) fehler('Du hast keinen Aktionspunkt mehr.');
+    const echt = [];
+    const aendere = (ziel, feld, menge) => { ziel[feld] += menge; echt.push([ziel.id, feld, menge]); };
+    const anderer = () => (a.ziel === id ? fehler('Das geht nicht bei dir selbst.') : held(z, a.ziel));
+    if (a.tat === 'rasten') {
+      if (h.leben === h.max) fehler('Du hast schon volles Leben.');
+      aendere(h, 'leben', Math.min(2, h.max - h.leben));
+      merke(z, `${h.name} rastet.`);
+    } else if (a.tat === 'aufhelfen') {
+      const x = anderer();
+      if (x.leben > 0) fehler(`${x.name} steht schon.`);
+      aendere(x, 'leben', Math.min(3, x.max));
+      merke(z, `${h.name} hilft ${x.name} auf.`);
+    } else if (a.tat === 'heilen') {
+      if (id !== 'heiler') fehler('Heilen kann nur der Heiler.');
+      const x = held(z, a.ziel);
+      if (x.leben === x.max) fehler(`${x.name} hat schon volles Leben.`);
+      aendere(x, 'leben', Math.min(3, x.max - x.leben));
+      merke(z, `${h.name} heilt ${x.name}.`);
+    } else if (a.tat === 'geben') {
+      const x = anderer(), menge = ganz(a.menge);
+      if (menge < 1 || menge > h.beutel) fehler('So viele Beutel hast du nicht.');
+      aendere(h, 'beutel', -menge);
+      aendere(x, 'beutel', menge);
+      merke(z, `${h.name} gibt ${x.name} ${menge} Beutel.`);
+    } else if (a.tat !== 'schritt' && a.tat !== 'anderes') fehler('Das geht hier nicht.');
+    if (gratis) zug.gratis--; else zug.punkte--;
+    zug.zurueck.push({ tat: a.tat, gratis, echt });
+    h.zug = zug;
+  },
+  zug_zurueck(z, id) {
+    const h = held(z, id);
+    const zug = zugZeit(z) && structuredClone(zugVon(z, h));
+    const letzte = zug ? zug.zurueck.pop() : null;
+    if (!letzte) fehler('Es gibt nichts zurückzunehmen.');
+    for (const [wer, feld, menge] of letzte.echt) {
+      const x = held(z, wer);
+      if (feld === 'beutel' && x.beutel < menge) fehler(`${x.name} hat die Beutel nicht mehr.`);
+      x[feld] = grenze(x[feld] - menge, 0, feld === 'leben' ? x.max : 99);
+    }
+    if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(PUNKTE, zug.punkte + 1);
+    h.zug = zug;
+  },
+  zweite_figur(z, id, a) {
+    const h = held(z, id);
+    if (!darfZweite(z, h)) fehler('Zwei Figuren gibt es nur, wenn du allein spielst.');
+    if (a.held === id) fehler('Wähle einen anderen Helden.');
+    Object.assign(z, beitreten(z, { held: a.held, name: a.name, tokenHash: h.tokenHash }));
+  },
+  figur_abgeben(z, id, a) {
+    const x = held(z, a.held);
+    if (z.phase !== 'lobby') fehler('Abgeben geht nur vor dem Start.');
+    if (x.id === id || x.tokenHash !== held(z, id).tokenHash) fehler('Das ist nicht deine zweite Figur.');
+    z.helden = z.helden.filter((y) => y !== x);
+    merke(z, `${x.name} ist nicht mehr dabei.`);
   },
   gelegenheit(z, id, a, inhalt, zufall) {
     const g = z.gelegenheit;
@@ -122,7 +203,9 @@ const SPIELER = {
   },
   gelesen(z, id, a) {
     const n = z.nachrichten.find((x) => x.nr === a.nr && x.von === 'sl' && (!x.an || x.an === id));
-    if (n && !n.gelesen.includes(id)) n.gelesen.push(id);
+    if (!n) return;
+    // Post an alle muss man nur einmal öffnen, auch mit zwei Figuren.
+    for (const x of n.an ? [held(z, id)] : eigene(z, held(z, id))) if (!n.gelesen.includes(x.id)) n.gelesen.push(x.id);
   },
   leben(z, id, a) {
     const h = held(z, id);
@@ -165,6 +248,12 @@ const LEITER = {
   },
   wert(z, a, inhalt) {
     const h = held(z, a.held), menge = ganz(a.menge);
+    if (a.feld === 'punkte') {
+      if (!zugZeit(z)) fehler('Aktionspunkte gibt es erst in den Runden.');
+      const zug = zugVon(z, h), punkte = grenze(zug.punkte + menge, 0, PUNKTE);
+      h.zug = { ...zug, punkte, probe: menge > 0 ? false : zug.probe, zurueck: [] };
+      return;
+    }
     const [min, max] = { leben: [0, h.max], beutel: [0, 99], gold: [0, 99], loyal: loyalGrenzen(inhalt) }[a.feld] || fehler('Diesen Wert gibt es nicht.');
     h[a.feld] = grenze(h[a.feld] + menge, min, max);
     if (a.feld !== 'loyal') merke(z, `${h.name}: ${{ leben: 'Leben', beutel: 'Beutel', gold: 'Gold' }[a.feld]} ${h[a.feld]}.`);
@@ -256,7 +345,7 @@ export function sicht(z, rolle, inhalt) {
   };
   const offen = (h) => {
     const { id, name, frei, leben, max, beutel, gold } = h;
-    return { id, name, frei, leben, max, beutel, gold, klasse: HELDEN[id].klasse };
+    return { id, name, frei, leben, max, beutel, gold, klasse: HELDEN[id].klasse, punkte: zugZeit(z) ? zugVon(z, h).punkte : null };
   };
   const mitWuerfeln = (h) => ({
     ...offen(h), vorteil: HELDEN[h.id].vorteil,
@@ -272,8 +361,19 @@ export function sicht(z, rolle, inhalt) {
   }
   const ich = held(z, rolle);
   const g = z.gelegenheit?.held === rolle ? { status: z.gelegenheit.status } : null;
+  const zug = zugZeit(z) ? zugVon(z, ich) : null;
+  const post = (h) => z.nachrichten.filter((n) => n.von === 'sl' && (!n.an || n.an === h.id) && !n.gelesen.includes(h.id)).length;
   return {
     ...kopf, rolle, ich: mitWuerfeln(ich), helden: z.helden.map(offen), gelegenheit: g,
+    zug: zug && { punkte: zug.punkte, probe: zug.probe, gratis: zug.gratis, letzte: zug.zurueck.at(-1)?.tat || null },
+    // Die Figuren auf diesem Handy (zwei, wenn jemand allein spielt)
+    meine: eigene(z, ich).map((h) => ({
+      id: h.id, name: h.name, post: post(h), ruft: z.gelegenheit?.held === h.id && z.gelegenheit.status === 'wartet',
+    })),
+    zweite: darfZweite(z, ich)
+      ? Object.entries(HELDEN).filter(([hid]) => hid !== rolle && (z.helden.find((x) => x.id === hid)?.frei ?? true))
+        .map(([hid, x]) => ({ id: hid, klasse: x.klasse, vorteil: x.vorteil }))
+      : null,
     nachrichten: z.nachrichten
       .filter((n) => n.von === rolle || (n.von === 'sl' && (!n.an || n.an === rolle)))
       .map(({ nr, runde, von, art, text: t, gelesen, an }) => ({ nr, runde, von, art, text: t, alle: !an, gelesen: gelesen.includes(rolle) })),
