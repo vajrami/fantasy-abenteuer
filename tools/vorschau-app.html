@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Im Auftrag des Königs: Vorschau</title>
+<meta name="claude:search" content="Vorschau einer Handy-App für ein kooperatives Fantasy-Brettspiel mit Spielleiter. Oben wechselt man zwischen dem Handy des Spielleiters und zwei Helden, verschickt Nachrichten, würfelt und ändert Werte. Optik wie Tinte auf Pergament.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&text=0123456789&display=swap">
+<link rel="stylesheet" href="css/runde.css">
+<style>
+#wahl{max-width:520px;margin:0 auto;padding:10px 16px 12px;background:#d9c593;display:grid;gap:8px;position:sticky;top:0;z-index:6;border-bottom:2px solid var(--tinte)}
+#wahl div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#wahl button{padding:6px 4px}
+</style></head>
+<body><div id="wahl"><p>Vorschau auf einem Gerät: Wessen Handy siehst du?</p><div></div></div><div id="app"><p class="lade">Die Tinte trocknet noch …</p></div>
+<script type="module">
+// Läuft ganz ohne Server: Der Speicher liegt im Browser und ist nach dem Neuladen leer.
+import { starte } from './js/runde.js';
+import { Netzfehler } from './js/netz.js';
+import { antworte, kennwortHash } from './server/kern.js';
+import { ramSpeicher } from './server/speicher-ram.js';
+const inhalt = await fetch('inhalt.json').then((r) => r.json());
+const karte = await fetch('bilder/unterfurt.svg').then((r) => r.text());
+const db = ramSpeicher(inhalt, { salz: 'v', hash: await kennwortHash('vorschau', 'v') });
+const sende = async (anfrage) => {
+  const { status, daten } = await antworte(db, structuredClone(anfrage));
+  if (status !== 200) throw new Netzfehler(daten.fehler, status);
+  return daten;
+};
+const merker = (platz) => { let wert = JSON.stringify(platz); return { getItem: () => wert, setItem: (_, w) => { wert = w; }, removeItem: () => { wert = null; } }; };
+const sl = await sende({ art: 'raum_anlegen', kennwort: 'vorschau' });
+const handys = [['Spielleiter', merker({ code: sl.code, token: sl.token })]];
+for (const [name, held] of [['Ida', 'schurke'], ['Ben', 'krieger']]) {
+  const da = await sende({ art: 'beitreten', code: sl.code, name, held });
+  handys.push([name, merker({ code: da.code, token: da.token })]);
+}
+let halt = () => {};
+const leiste = document.querySelector('#wahl div');
+function zeige(i) {
+  halt();
+  const alt = document.getElementById('app'), neu = document.createElement('div');
+  neu.id = 'app'; alt.replaceWith(neu);
+  halt = starte(neu, { sende, karte, speicher: handys[i][1], takt: 1000, raumAusLink: sl.code });
+  [...leiste.children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+}
+handys.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => zeige(i); leiste.append(b); });
+zeige(0);
+</script></body></html>

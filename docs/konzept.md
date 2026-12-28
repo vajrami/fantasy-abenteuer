@@ -1,15 +1,13 @@
 # Konzept
 
-**Geschichte:** siehe `docs/welt.md`.
+Ein charismatischer König gibt den Helden Aufträge. Ein Spielleiter erzählt, die App hilft ihm mit Vorschlägen.
 
-**Helden:** Krieger, Magierin, Waldläufer, Heilerin, Dieb.
+**Helden:** Krieger, Magierin, Schurke, Heiler, Waldläufer.
 
-**Karte:** Felder werden beim Erkunden aufgedeckt.
+**Spielform:** am Tisch, jeder mit eigenem Handy. 3 bis 4 Quests.
 
-**Spielzug:** bewegen → Ereignis lesen → entscheiden oder kämpfen → würfeln.
+**Quest 1:** Steuern eintreiben im Dorf Unterfurt, bevor die Abendglocke läutet.
 
-**Ziel:** Die Aufgabe gemeinsam lösen, bevor die Zeit abläuft.
+Das ausführliche Konzept enthält Spoiler und liegt deshalb nicht im Repo.
 
-**Skalierung:** Gegner werden mit mehr Spielern stärker.
-
-**Dauer:** etwa 30 Minuten.
+Die Welt des alten Prototyps: `docs/welt.md`.

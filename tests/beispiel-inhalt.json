@@ -1,0 +1,192 @@
+{
+ "titel": "Testquest",
+ "zielBeutel": 8,
+ "marken": [
+  2,
+  "letzte"
+ ],
+ "grenzen": {
+  "loyal": [
+   3,
+   7
+  ]
+ },
+ "zaehler": {
+  "suche": {
+   "text": "Erfolge beim Suchen",
+   "ziel": 2
+  },
+  "hilfe": {
+   "text": "Hilfe",
+   "ziel": "figuren"
+  },
+  "gegner": {
+   "text": "Treffer",
+   "ziel": [
+    2,
+    4,
+    4,
+    6
+   ]
+  }
+ },
+ "entscheidungen": {
+  "nehmen": {
+   "text": "Nehmen",
+   "statt": "geld",
+   "folge": {
+    "beutel": 2,
+    "ruf": -1,
+    "loyal": 1
+   }
+  },
+  "lassen": {
+   "text": "Dalassen",
+   "statt": "geld",
+   "folge": {
+    "ruf": 1,
+    "loyal": -1
+   }
+  },
+  "bericht": {
+   "text": "Ehrlich berichtet",
+   "jeHeld": true,
+   "statt": "bericht",
+   "folge": {
+    "loyal": 1
+   }
+  },
+  "schweigen": {
+   "text": "Etwas verschwiegen",
+   "jeHeld": true,
+   "statt": "bericht",
+   "folge": {
+    "loyal": -1
+   }
+  },
+  "bruecke": {
+   "text": "Brücke repariert",
+   "gruppe": true,
+   "folge": {
+    "ruf": 2
+   }
+  }
+ },
+ "nachrichten": [
+  {
+   "id": "start-krieger",
+   "an": "krieger",
+   "wann": 0,
+   "art": "geheim",
+   "text": "Nur für den Krieger."
+  }
+ ],
+ "gelegenheiten": [
+  {
+   "id": "g1",
+   "art": "neutral",
+   "text": "Gelegenheit 1.",
+   "folge": {
+    "leben": 2
+   }
+  },
+  {
+   "id": "g2",
+   "art": "neutral",
+   "text": "Gelegenheit 2.",
+   "folge": {
+    "leben": 2
+   }
+  },
+  {
+   "id": "g3",
+   "art": "neutral",
+   "text": "Gelegenheit 3.",
+   "folge": {
+    "leben": 2
+   }
+  },
+  {
+   "id": "g4",
+   "art": "neutral",
+   "text": "Gelegenheit 4.",
+   "folge": {
+    "leben": 2
+   }
+  },
+  {
+   "id": "g5",
+   "art": "neutral",
+   "text": "Gelegenheit 5.",
+   "folge": {
+    "leben": 2
+   }
+  },
+  {
+   "id": "g6",
+   "art": "neutral",
+   "text": "Gelegenheit 6.",
+   "folge": {
+    "leben": 2
+   }
+  }
+ ],
+ "abschnitte": [
+  {
+   "id": "auftrag",
+   "wann": 0,
+   "titel": "Auftrag",
+   "vorlesen": [
+    "Es war einmal ein Test."
+   ],
+   "nachrichten": [
+    "start-krieger"
+   ]
+  },
+  {
+   "id": "haus",
+   "ort": true,
+   "titel": "Haus",
+   "vorlesen": [
+    "Ein Haus."
+   ],
+   "zaehler": [
+    "suche"
+   ],
+   "entscheidungen": [
+    "nehmen",
+    "lassen"
+   ]
+  },
+  {
+   "id": "schluss",
+   "wann": "glocke",
+   "titel": "Rückkehr",
+   "vorlesen": [
+    "Die Glocke."
+   ],
+   "entscheidungen": [
+    "bericht",
+    "schweigen"
+   ]
+  }
+ ],
+ "ergebnis": [
+  {
+   "ab": 12,
+   "gold": 3,
+   "text": "Viel."
+  },
+  {
+   "ab": 8,
+   "gold": 2,
+   "text": "Genug."
+  },
+  {
+   "ab": 0,
+   "gold": 0,
+   "ruf": -1,
+   "text": "Zu wenig."
+  }
+ ]
+}
