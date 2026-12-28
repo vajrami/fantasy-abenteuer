@@ -9,6 +9,7 @@ spiel/                       die Webseite
   js/ansicht-spieler.js      Handy der Helden
   js/ansicht-leiter.js       Handy des Spielleiters
   js/ansicht-brett.js        gemeinsames Spielfeld (großer Bildschirm mit ?brett=CODE, Steuerung, Karte mit Figuren)
+  js/ansicht-regeln.js       Reiter "Regeln" des Spielleiters
   js/bauteile.js             Knöpfe, Herzen, Würfel, Symbole
   js/config.js               Adresse des Servers, Name des Spiels
   css/runde.css              Aussehen (Farben und Schriften ganz oben)
@@ -18,6 +19,7 @@ supabase/functions/spiel/    der Server (Edge Function "spiel")
   werte.js                   Zahlen, Namen, Helden, Bezeichnungen
   quest.js                   Standardwerte einer Quest
   logik.js                   reine Spiellogik, kein Netz
+  einstellungen.js           was der Spielleiter je Raum ändern darf
   kern.js                    Anfragen, Kennwort, wer darf was
   index.js                   Verbindung zur Datenbank
 supabase/migrations/         Tabellen
@@ -30,6 +32,7 @@ tests/                       node --test
 | Was | Wo |
 |---|---|
 | Zahlen (Punkte, Würfel, Runden, Ruf), Helden, König | `supabase/functions/spiel/werte.js` |
+| Was der Spielleiter einstellen kann (Grenzen, Stufen, Schalter) | `supabase/functions/spiel/einstellungen.js` |
 | Neuer Held | dazu Symbol in `bauteile.js` und Farbe in `runde.css` |
 | Geschichte, Zähler, Ergebnis einer Quest | Quest-Inhalt, siehe `docs/quests.md` |
 | Farben, Schriften | `spiel/css/runde.css`, ganz oben |

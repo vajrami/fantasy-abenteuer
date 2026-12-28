@@ -11,6 +11,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Quest 2 in der App, mit Karte von Kesselbach
 - [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
 - [x] Gemeinsames Spielfeld (auch für großen Bildschirm): Spielleiter setzt Figuren, Zeichen und Aushang (nach Änderungen am Server die Edge Function neu hochladen)
+- [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
