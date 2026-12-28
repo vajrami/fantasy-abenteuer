@@ -1,9 +1,18 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Die letzte Laterne</title><link rel="stylesheet" href="css/stil.css"></head>
-<body><main id="spiel"></main>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2118">
+<meta name="robots" content="noindex">
+<title>Im Auftrag des Königs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&text=0123456789&display=swap">
+<link rel="stylesheet" href="css/runde.css"></head>
+<body><div id="app"><p class="lade">Die Tinte trocknet noch …</p></div>
+<noscript>Für das Spiel muss JavaScript eingeschaltet sein.</noscript>
 <script type="module">
-import {starte} from './js/ansicht.js';
-const lade=p=>fetch(p).then(r=>r.json());
-starte(document.getElementById('spiel'),await lade('daten/abenteuer-01.json'),await lade('daten/helden.json'),await fetch('bilder/karte.svg').then(r=>r.text()));
+import { starte } from './js/runde.js';
+import { sendeAn } from './js/netz.js';
+import { SERVER } from './js/config.js';
+const karte = await fetch('bilder/unterfurt.svg').then((r) => r.text()).catch(() => '');
+starte(document.getElementById('app'), { sende: sendeAn(SERVER), karte });
 </script></body></html>

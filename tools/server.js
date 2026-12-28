@@ -1,0 +1,27 @@
+// Testserver ohne Datenbank: node tools/server.js [inhalt.json] [kennwort]
+// Danach http://localhost:8080 öffnen. Alle Räume sind nach dem Beenden weg.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { antworte, kennwortHash } from '../supabase/functions/spiel/kern.js';
+import { ramSpeicher } from './speicher-ram.js';
+
+const wurzel = path.resolve(import.meta.dirname, '../spiel');
+const [datei = path.resolve(import.meta.dirname, '../tests/beispiel-inhalt.json'), kennwort = 'test'] = process.argv.slice(2);
+const db = ramSpeicher(JSON.parse(fs.readFileSync(datei)), { salz: 'lokal', hash: await kennwortHash(kennwort, 'lokal') });
+const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+
+http.createServer(async (frage, antwort) => {
+  if (frage.method === 'POST') {
+    let roh = '';
+    for await (const teil of frage) roh += teil;
+    let daten = null;
+    try { daten = JSON.parse(roh); } catch { /* wird abgelehnt */ }
+    const { status, daten: d } = await antworte(db, daten);
+    antwort.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(d));
+    return;
+  }
+  const ziel = path.join(wurzel, decodeURIComponent(new URL(frage.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!ziel.startsWith(wurzel + path.sep) || !fs.existsSync(ziel)) { antwort.writeHead(404).end(); return; }
+  antwort.writeHead(200, { 'Content-Type': `${TYP[path.extname(ziel)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' }).end(fs.readFileSync(ziel));
+}).listen(process.env.PORT || 8080, '127.0.0.1', () => console.log('http://localhost:' + (process.env.PORT || 8080)));

@@ -1,0 +1,117 @@
+import { ARTEN, FERTIGKEITEN, gruppenleiste, h, herzen, knopf, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+
+export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief']];
+const NAMEN = { ruf: 'Ruf', loyal: 'Loyalität', beutel: 'Beutel', leben: 'Leben', karren: 'Karren' };
+const folgeText = (f = {}) => Object.entries(f).filter(([k, v]) => NAMEN[k] && v).map(([k, v]) => `${NAMEN[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
+export const fluesterZahl = (s) => s.nachrichten.filter((n) => n.von !== 'sl').length;
+
+export function leiterAnsicht(s, app) {
+  const { tu, merk, inhalt } = app;
+  const name = (id) => s.helden.find((x) => x.id === id)?.name || 'Alle';
+
+  const bearbeite = (n, an) => { merk.entwurf = { an: an || '', art: n.art, text: n.text, vorschlag: n.id }; merk.tab = 'post'; app.zeichne(true); };
+  const vorschlag = (n, an) => {
+    const weg = s.gesendet.includes(n.id);
+    return h('article', { class: `vorschlag a-${n.art}${weg ? ' erledigt' : ''}` },
+      h('small', {}, h('b', {}, ARTEN[n.art][0]), ` an ${an ? name(an) : 'alle'}`, weg && ' · gesendet'), h('p', {}, n.text),
+      (n.notiz || folgeText(n.folge)) && h('small', { class: 'fuer-dich' }, n.notiz || `Beim Senden: ${folgeText(n.folge)}`),
+      h('div', { class: 'knoepfe' }, knopf(weg ? 'Noch einmal senden' : 'Senden', () => tu({ typ: 'nachricht', an, art: n.art, text: n.text, vorschlag: n.id }), 'zweit', { disabled: weg && !!n.folge }),
+        !(weg && n.folge) && knopf('Ändern', () => bearbeite(n, an), 'leise')));
+  };
+
+  const entscheidung = (id) => {
+    const e = inhalt.entscheidungen[id];
+    const da = s.erledigt.filter((x) => x.id === id);
+    const gesperrt = (wer) => s.erledigt.some((x) => (x.id === id || (e.statt && inhalt.entscheidungen[x.id]?.statt === e.statt)) && (!e.jeHeld || x.held === wer));
+    const offen = e.gruppe ? !gesperrt(null) : s.helden.some((x) => !gesperrt(x.id));
+    return h('article', { class: `entscheidung${da.length ? ' gewaehlt' : offen ? '' : ' aus'}` },
+      h('b', {}, e.text), h('small', {}, [e.hinweis, folgeText(e.folge)].filter(Boolean).join(' ')),
+      da.map((x) => h('div', { class: 'zeile' }, h('span', {}, x.held ? `Entschieden: ${name(x.held)}` : 'Entschieden'), knopf('Zurücknehmen', () => tu({ typ: 'entscheidung_zurueck', id, held: x.held }), 'leise'))),
+      offen && h('div', { class: 'knoepfe' }, e.gruppe ? knopf('Eintragen', () => tu({ typ: 'entscheidung', id }), 'zweit')
+        : s.helden.map((x) => knopf(x.name, () => tu({ typ: 'entscheidung', id, held: x.id }), 'zweit', { disabled: gesperrt(x.id), 'aria-label': `${e.text}: ${x.name}` }))));
+  };
+
+  const abschnitt = (a) => [
+    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, t))),
+    a.notiz?.length > 0 && h('ul', { class: 'punkte' }, a.notiz.map((t) => h('li', {}, t))),
+    a.zaehler?.map((id) => { const z = s.zaehler[id]; return h('div', { class: 'zeile' }, h('span', {}, inhalt.zaehler[id].text), stufen(z.stand, inhalt.zaehler[id].text, (menge) => tu({ typ: 'zaehler', id, menge }), { max: z.ziel, anzeige: `${z.stand} von ${z.ziel}` })); }),
+    a.fragen?.length > 0 && h('details', { id: `fragen-${a.id}` }, h('summary', {}, 'Antworten auf Nachfragen'), h('dl', {}, a.fragen.map(([f, t]) => [h('dt', {}, f), h('dd', {}, t)]))),
+    a.nachrichten?.map((id) => inhalt.nachrichten.find((n) => n.id === id)).filter((n) => !n.an || s.helden.some((x) => x.id === n.an)).map((n) => vorschlag(n, n.an)),
+    a.entscheidungen?.length > 0 && h('div', { class: 'entscheidungen' }, h('h3', {}, 'Was tun die Helden?'), a.entscheidungen.map(entscheidung)),
+  ];
+
+  const gelegenheit = (empfohlen) => {
+    const g = s.gelegenheit;
+    const mitte = !g ? [h('p', {}, empfohlen ? 'In dieser Runde ist eine Gelegenheit dran. Ein zufälliger Held würfelt auf Wahrnehmung.' : 'Ein Held bemerkt vielleicht etwas. Üblich in Runde 2 und 4.'),
+      h('div', { class: 'knoepfe' }, knopf('Zufälliger Held', () => tu({ typ: 'gelegenheit' }), 'zweit'), s.helden.map((x) => knopf(x.name, () => tu({ typ: 'gelegenheit', held: x.id }), 'leise', { disabled: !x.leben })))]
+      : g.status === 'wartet' ? [h('p', {}, `${name(g.held)} würfelt gerade am Handy.`), knopf('Abbrechen', () => tu({ typ: 'gelegenheit_schliessen' }), 'leise')]
+        : g.status === 'nichts' ? [h('p', {}, `${name(g.held)} hat nichts bemerkt.`), knopf('Gut', () => tu({ typ: 'gelegenheit_schliessen' }), 'zweit')]
+          : [h('p', {}, `${name(g.held)} hat etwas bemerkt! Vorschlag Nummer ${g.wurf}:`), vorschlag(inhalt.gelegenheiten[g.wurf - 1], g.held), knopf('Nichts senden', () => tu({ typ: 'gelegenheit_schliessen' }), 'leise')];
+    return h('section', { class: `blatt${empfohlen || g ? ' ruf-auf' : ''}` }, h('h2', {}, 'Gelegenheit'), mitte);
+  };
+
+  const einladung = () => h('section', { class: 'blatt einladung' }, h('h2', {}, 'Raumcode'), h('p', { class: 'code' }, app.code),
+    h('p', {}, 'Deine Freunde öffnen die Seite und geben diesen Code ein.'),
+    knopf(merk.kopiert ? 'Link ist kopiert' : 'Einladungslink kopieren', app.kopiereLink, 'zweit'));
+
+  const seiten = {
+    jetzt: () => {
+      if (s.phase === 'lobby') {
+        return [einladung(), h('section', {}, h('h2', {}, `Dabei: ${s.helden.length} von 5`), h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), knopf('Entfernen', () => tu({ typ: 'platz_freigeben', held: x.id }), 'leise'))))),
+          knopf('Quest starten', () => tu({ typ: 'starten' }, true), 'haupt', { disabled: !s.helden.length }), h('p', { class: 'hinweis' }, 'Die Zahl der Runden richtet sich danach, wie viele jetzt dabei sind.')];
+      }
+      const wann = s.phase === 'ende' ? 'ende' : s.runde > s.runden ? 'glocke' : s.runde;
+      const dran = inhalt.abschnitte.filter((a) => a.wann === wann);
+      const letzte = s.proben.at(-1);
+      return [
+        s.ergebnis && h('section', { class: 'blatt' }, h('h2', {}, 'Ergebnis'), h('p', {}, `${s.karren} Beutel im Karren, ${s.ergebnis.gold} Gold für jeden. Der König sagt: ${s.ergebnis.text}`), knopf('Quest wieder öffnen', () => tu({ typ: 'wieder_oeffnen' }), 'leise')),
+        letzte && h('section', { class: 'blatt schmal' }, h('b', {}, `${name(letzte.held)}: ${FERTIGKEITEN[letzte.fertigkeit]}`), wurfbild(letzte)),
+        dran.map((a) => h('section', {}, h('h2', {}, a.titel), abschnitt(a))),
+        !dran.length && h('section', {}, h('h2', {}, s.runde === s.runden ? 'Letzte Runde' : `Runde ${s.runde}`), h('p', {}, 'Nichts Festes geplant. Frag die Helden: „Was macht ihr als Nächstes?“')),
+        s.phase === 'quest' && s.runde > 0 && s.runde <= s.runden && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
+        s.phase === 'quest' && h('div', { class: 'weiter' },
+          s.runde > s.runden ? knopf('Quest beenden und Gold verteilen', () => tu({ typ: 'beenden' }, true), 'haupt')
+            : knopf(s.runde === s.runden ? 'Abendglocke läuten' : s.runde ? `Runde ${s.runde + 1} beginnen` : 'Ankunft: Runde 1 beginnen', () => tu({ typ: 'runde' }, true), 'haupt'),
+          s.runde > 0 && knopf('Einen Schritt zurück', () => tu({ typ: 'runde', zurueck: true }), 'leise')),
+      ];
+    },
+    orte: () => [h('p', { class: 'hinweis' }, 'Tippe auf den Ort, an dem die Helden stehen.'), inhalt.abschnitte.filter((a) => a.ort).map((a) => h('details', { class: 'ort', id: `ort-${a.id}` }, h('summary', {}, a.titel), abschnitt(a))),
+      h('details', { class: 'ort', id: 'ort-karte' }, h('summary', {}, 'Dorfkarte'), h('div', { class: 'karte', svg: app.karte }))],
+    helden: () => [
+      h('section', { class: 'blatt' }, h('h2', {}, 'Für alle'),
+        h('div', { class: 'zeile' }, h('span', {}, 'Ruf'), stufen(s.ruf, 'Ruf', (menge) => tu({ typ: 'gruppe', feld: 'ruf', menge }), { max: 10 })),
+        h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, zeichen('karren'), 'Beutel im Karren'), stufen(s.karren, 'Beutel im Karren', (menge) => tu({ typ: 'gruppe', feld: 'karren', menge })))),
+      s.helden.map((x) => {
+        const wert = (feld) => (menge) => tu({ typ: 'wert', held: x.id, feld, menge });
+        const [lmin, lmax] = inhalt.grenzen?.loyal || [0, 10];
+        return h('section', { class: 'blatt charakter' }, h('header', {}, wappen(x.id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.frei ? `${x.klasse}, Platz ist frei` : x.klasse))),
+          h('div', { class: 'zeile' }, herzen(x.leben, x.max), stufen(x.leben, `Leben ${x.name}`, wert('leben'), { max: x.max })),
+          h('div', { class: 'zeile' }, h('span', {}, 'Beutel'), stufen(x.beutel, `Beutel ${x.name}`, wert('beutel'))),
+          h('div', { class: 'zeile' }, h('span', {}, 'Loyalität', h('small', {}, 'siehst nur du')), stufen(x.loyal, `Loyalität ${x.name}`, wert('loyal'), { min: lmin, max: lmax })),
+          h('div', { class: 'zeile' }, h('span', {}, 'Gold'), stufen(x.gold, `Gold ${x.name}`, wert('gold'))),
+          h('p', { class: 'wuerfelwerte' }, Object.entries(FERTIGKEITEN).map(([f, n]) => `${n} ${x.wuerfel[f]}`).join(' · ')),
+          !x.frei && s.phase !== 'lobby' && h('details', { id: `platz-${x.id}` }, h('summary', {}, 'Neues Handy?'), h('p', {}, `${x.name} kann dann mit dem Raumcode neu beitreten und behält alle Werte.`), knopf('Platz freigeben', () => tu({ typ: 'platz_freigeben', held: x.id }), 'zweit')));
+      }),
+      h('details', { id: 'einladen' }, h('summary', {}, `Raumcode: ${app.code}`), einladung()),
+      h('details', { id: 'protokoll' }, h('summary', {}, 'Was bisher geschah'), h('ul', { class: 'liste' }, [...s.protokoll].reverse().map((p) => h('li', {}, p.runde > 0 && p.runde <= s.runden ? `Runde ${p.runde}: ` : '', p.text)))),
+    ],
+    post: () => {
+      const e = merk.entwurf;
+      const original = inhalt.nachrichten.concat(inhalt.gelegenheiten).find((n) => n.id === e.vorschlag);
+      return [
+        h('section', { class: 'blatt' }, h('h2', {}, 'Nachricht schreiben'),
+          h('fieldset', {}, h('legend', {}, 'An'), [['', 'Alle'], ...s.helden.map((x) => [x.id, x.name])].map(([id, n]) => knopf(n, () => { e.an = id; app.zeichne(); }, 'wahl', { 'aria-pressed': String(e.an === id) }))),
+          h('fieldset', {}, h('legend', {}, 'Art'), Object.entries(ARTEN).map(([id, [n]]) => knopf(n, () => { e.art = id; app.zeichne(); }, `wahl a-${id}`, { 'aria-pressed': String(e.art === id) }))),
+          h('label', { for: 'entwurf' }, ARTEN[e.art][1]),
+          h('textarea', { id: 'entwurf', rows: 4, maxlength: 600, value: e.text, oninput: (x) => { e.text = x.target.value; } }),
+          original?.folge && e.an && h('small', { class: 'fuer-dich' }, `Beim Senden: ${folgeText(original.folge)}`),
+          knopf('Senden', async () => { if (await tu({ typ: 'nachricht', an: e.an || null, art: e.art, text: e.text, vorschlag: e.vorschlag })) { merk.entwurf = { an: '', art: 'neutral', text: '' }; app.zeichne(); } }, 'haupt')),
+        h('section', {}, h('h2', {}, 'Verlauf'), !s.nachrichten.length && h('p', { class: 'hinweis' }, 'Noch keine Nachrichten.'),
+          [...s.nachrichten].reverse().slice(0, 40).map((n) => (n.von === 'sl'
+            ? h('article', { class: `brief a-${n.art}` }, h('small', {}, h('b', {}, ARTEN[n.art][0]), ` an ${n.an ? name(n.an) : 'alle'}, `, n.an ? (n.gelesen.length ? 'gelesen' : 'noch zu') : `${n.gelesen.length} von ${s.helden.length} gelesen`), h('p', {}, n.text))
+            : h('article', { class: 'brief von-mir' }, h('small', {}, h('b', {}, `${name(n.von)} flüstert dir zu`)), h('p', {}, n.text), knopf('Antworten', () => { merk.entwurf = { an: n.von, art: 'geheim', text: '' }; app.zeichne(true); }, 'leise'))))),
+      ];
+    },
+  };
+  return [h('header', { class: 'kopf' }, h('h1', {}, s.quest), zeitleiste(s), gruppenleiste(s)), h('main', {}, seiten[merk.tab]())];
+}

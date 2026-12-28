@@ -1,46 +1,44 @@
-# Spielregeln (Entwurf v0.1, Zahlen sind Startwerte)
+# Spielregeln der Runde (Entwurf v0.2, Zahlen sind Startwerte)
 
-## Ziel
-Findet 3 Siegel und besiegt dann den Schattenfürsten in der Ruine. Ihr habt 12 Runden (Nächte).
+Geheime Teile der Geschichte stehen **nicht** hier, sondern nur in der geschützten Datenbank.
 
-## Runde
-Jeder Held ist einmal dran:
-1. Gehe auf ein Nachbarfeld (oder bleib stehen und heile 2 Leben).
-2. Ist das Feld neu, decke es auf und lies das Ereignis.
-3. Löse Probe oder Kampf.
-Nach allen Helden beginnt die nächste Runde.
+## Wer spielt
+Ein Spielleiter und 1 bis 5 Helden, jeder mit eigenem Handy. Gespielt wird am Tisch mit Figuren auf der Dorfkarte. Die App merkt sich Werte, verteilt Nachrichten und würfelt.
+
+## Zug
+Jeder Held hat 3 Aktionspunkte. 1 Punkt kostet jeweils:
+- ein Feld laufen
+- eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)
+- Beutel an einen Helden auf demselben Feld geben
+- rasten (2 Leben zurück) oder jemandem aufhelfen (steht mit 3 Leben auf)
+
+Waren alle dran, beginnt die nächste Runde. Die App prüft die Aktionspunkte noch nicht, das macht der Tisch.
 
 ## Probe
-W20 + passender Wert. Erfolg ab der Zielzahl (meist 12).
-Werte: Kraft, Geschick, Geist.
+So viele W6 wie der Wert des Helden. Jede 4, 5 oder 6 ist ein Erfolg. Für jeden anderen Helden auf dem Feld gibt es 1 Würfel dazu, höchstens 2.
+Drohen kostet die Gruppe 1 Ruf, auch wenn es klappt. Das zieht die App selbst ab.
 
-## Konfrontation
-Vor **jedem** Kampf gibt es zuerst die Wahl: **Reden** oder **Kämpfen**.
-
-### Reden
-- Die Figur sagt oder tut etwas Typisches. Die Gruppe wählt 1 von 3 Antworten.
-- Richtig: Die Konfrontation ist gelöst, es gibt die gleiche Belohnung wie beim Sieg.
-- Falsch: Der Kampf beginnt, der Gegner greift zuerst an.
-- Nur ein Versuch. Der Endgegner braucht 3 richtige Antworten hintereinander.
-
-### Kämpfen (vereinfacht nach dem D&D-Grundsystem, SRD, CC BY 4.0)
-- Angriff: W20 + Angriffsbonus. Ab der Rüstung des Ziels ist es ein Treffer.
-- Treffer: fester Schaden des Angreifers wird vom Leben abgezogen.
-- Eine 20 trifft immer und macht doppelten Schaden. Eine 1 geht immer daneben.
-- Reihenfolge: erst die Helden, dann die Gegner.
-
-Aktuelle Werte: `spiel/daten/helden.json`. Fähigkeiten kommen später.
-
-## 0 Leben
-Der Held ist ohnmächtig, setzt eine Runde aus und kehrt mit halbem Leben ins Dorf zurück.
+## Werte
+- **Ruf** (0 bis 10, Start 3): gilt für alle, alle sehen ihn. Ab 5: +1 Würfel beim Reden. Bei 0 oder 1: 1 Würfel weniger.
+- **Loyalität** (0 bis 10, Start 5): jeder hat seine eigene. Nur der Spielleiter sieht sie. Jede Quest legt fest, wie weit sie sich bewegen darf.
+- **Leben, Beutel, Gold:** ändert der Spieler selbst oder der Spielleiter.
 
 ## Helden
-Krieger, Magierin, Waldläufer, Heilerin, Dieb (Werte in `spiel/daten/helden.json`).
+Werte stehen in `supabase/functions/spiel/logik.js` (`HELDEN`).
+
+## Runden nach Gruppengröße
+2 Figuren: 7, 3 Figuren: 6, 4 und 5 Figuren: 5. Bei nur einem Helden zählt die App 2 Figuren.
+
+## Nachrichten
+- **Geheim:** für sich behalten. **Teilen:** der Gruppe sagen. **Neutral:** selbst entscheiden.
+
+## Gelegenheit
+Der Spielleiter wählt einen Helden oder lässt den Zufall wählen. Der Held würfelt Wahrnehmung. Bei mindestens 1 Erfolg schlägt die App eine Nachricht vor.
 
 ## Figuren mit echten Eigenschaften
-- Nur Spitznamen, keine echten Namen oder privaten Angaben.
-- Liebevoll und humorvoll, nichts Verletzendes. Am besten wissen die Personen Bescheid.
-- Vor einer Veröffentlichung kommen diese Texte aus dem öffentlichen Code in die geschützte Datenbank.
+- Nur Spitznamen, keine echten Namen oder privaten Angaben. Liebevoll und humorvoll, nichts Verletzendes.
+- Solche Texte gehören nur in die geschützte Datenbank.
 
-## Spielerzahl
-Leben von Endgegner = 6 + 4 x Spielerzahl. Feinabstimmung mit `balance-check`.
+---
+
+Die Regeln des ersten Prototyps (W20, Karte mit drei Siegeln, `spiel/laterne.html`) stehen in der Git-Geschichte dieser Datei.
