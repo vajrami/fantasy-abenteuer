@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   online:
+    # GitHub Pages gibt es im kostenlosen Konto nur für öffentliche Repos.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
