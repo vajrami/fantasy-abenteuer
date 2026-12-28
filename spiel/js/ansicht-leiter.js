@@ -1,6 +1,7 @@
 import { gruppenleiste, h, herzen, knopf, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { regelSeite } from './ansicht-regeln.js';
 
-export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief']];
+export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief'], ['regeln', 'Regeln', 'regler']];
 const NAMEN = { ruf: 'Ruf', loyal: 'Loyalität', beutel: 'Beutel', leben: 'Leben' };
 export const fluesterZahl = (s) => s.nachrichten.filter((n) => n.von !== 'sl').length;
 
@@ -168,6 +169,7 @@ export function leiterAnsicht(s, app) {
       h('details', { id: 'einladen' }, h('summary', {}, `Raumcode: ${app.code}`), einladung()),
       h('details', { id: 'protokoll' }, h('summary', {}, 'Was bisher geschah'), h('ul', { class: 'liste' }, [...s.protokoll].reverse().map((p) => h('li', {}, p.runde > 0 && p.runde <= s.runden ? `Runde ${p.runde}: ` : '', p.text)))),
     ],
+    regeln: () => regelSeite(s, app),
     post: () => {
       const e = merk.entwurf;
       const original = inhalt.nachrichten.concat(inhalt.gelegenheiten).find((n) => n.id === e.vorschlag);
