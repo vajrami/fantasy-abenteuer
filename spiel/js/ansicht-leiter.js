@@ -231,7 +231,7 @@ export function leiterAnsicht(s, app) {
           h('p', { class: 'wuerfelwerte' }, Object.entries(FERTIGKEITEN).map(([f, n]) => `${n} ${x.wuerfel[f]}`).join(' · ')),
           !x.frei && s.phase !== 'lobby' && h('details', { id: `platz-${x.id}` }, h('summary', {}, 'Neues Handy?'), h('p', {}, `${x.name} kann dann mit dem Raumcode neu beitreten und behält alle Werte.`), knopf('Platz freigeben', () => tu({ typ: 'platz_freigeben', held: x.id }), 'zweit')));
       }),
-      s.chronik.length > 0 && h('details', { id: 'chronik' }, h('summary', {}, 'Frühere Quests'), s.chronik.map((c) => [h('h3', {}, c.titel), h('ul', { class: 'liste' }, c.entscheidungen.map((t) => h('li', {}, t)))])),
+      s.chronik.length > 0 && h('details', { id: 'chronik' }, h('summary', {}, 'Frühere Quests'), s.chronik.map((c) => [h('h3', {}, c.titel), c.ausgang && h('p', {}, `Ausgang: ${c.ausgang}`), h('ul', { class: 'liste' }, c.entscheidungen.map((t) => h('li', {}, t)))])),
       h('details', { id: 'einladen' }, h('summary', {}, `Raumcode: ${app.code}`), einladung()),
       h('details', { id: 'protokoll' }, h('summary', {}, 'Was bisher geschah'), h('ul', { class: 'liste' }, [...s.protokoll].reverse().map((p) => h('li', {}, p.runde > 0 && p.runde <= s.runden ? `Runde ${p.runde}: ` : '', p.text)))),
     ],

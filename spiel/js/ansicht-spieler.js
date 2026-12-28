@@ -128,7 +128,7 @@ export function spielerAnsicht(s, app) {
       s.phase === 'lobby' && s.meine.length > 1 && s.meine.filter((m) => m.id !== ich.id).map((m) => knopf(`${m.name} wieder abgeben`, () => tu({ typ: 'figur_abgeben', held: m.id }), 'leise')),
       zweite(),
       h('section', {}, h('h2', {}, 'Die Gruppe'), h('ul', { class: 'gruppe-liste' }, s.helden.filter((x) => x.id !== ich.id).map((x) =>
-        h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), h('span', {}, x.leben ? `${x.leben} von ${x.max} Leben` : 'am Boden', h('br'), `${x.beutel} Beutel`, x.punkte != null && [h('br'), `noch ${punkteText(x.punkte)}`])))),
+        h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), h('span', {}, x.leben ? `${x.leben} von ${x.max} Leben` : 'am Boden', (s.abladen || x.beutel > 0) && [h('br'), `${x.beutel} Beutel`], x.punkte != null && [h('br'), `noch ${punkteText(x.punkte)}`])))),
       s.helden.length < 2 && h('p', { class: 'hinweis' }, 'Noch ist niemand sonst da.')),
     ],
     post: () => [
@@ -139,7 +139,7 @@ export function spielerAnsicht(s, app) {
           return h('button', { type: 'button', class: `brief zu a-${n.art}`, onclick: () => tu({ typ: 'gelesen', nr: n.nr }) },
             h('span', { class: 'siegel' }, R.siegel), h('span', {}, h('b', {}, `Neue Nachricht: ${art}`), h('small', {}, n.art === 'geheim' ? 'Halte dein Handy verdeckt und tippe.' : 'Tippe, um das Siegel zu brechen.')));
         }
-        return h('article', { class: `brief a-${n.art}` }, h('small', {}, h('b', {}, art), ` · ${n.alle ? 'an alle' : was}`), h('p', {}, n.text));
+        return h('article', { class: `brief a-${n.art}` }, h('small', {}, h('b', {}, art), ` · ${n.alle ? 'an alle' : was}`, n.runde > 0 && ` · Runde ${n.runde}`), h('p', {}, n.text));
       }),
       !s.nachrichten.length && h('p', { class: 'hinweis' }, 'Noch keine Post. Hier kommen Nachrichten an, die nur du siehst.'),
       h('section', { class: 'blatt' }, h('h2', {}, 'Dem Spielleiter flüstern'),
@@ -152,7 +152,15 @@ export function spielerAnsicht(s, app) {
       const helfer = Math.min(merk.helfer || 0, R.helferMax), bonus = merk.extra || 0;
       const extra = Math.min(4, Math.max(-3, helfer + bonus));
       const vor = (n) => (n > 0 ? `+${n}` : String(n));
-      const letzte = s.proben.at(-1);
+      // Der eigene letzte Wurf steht oben, auch wenn danach jemand anders gewürfelt hat.
+      const letzte = s.proben.findLast((p) => p.held === ich.id);
+      const andere = s.proben.filter((p) => p !== letzte);
+      // Drohen lässt sich nicht zurücknehmen, deshalb fragt die App nach.
+      const folgen = [R.drohenRuf > 0 && `kostet die Gruppe ${R.drohenRuf} Ruf`, s.beiDrohen?.length > 0 && `bringt ${s.beiDrohen.join(', ')}`].filter(Boolean).join(' und ');
+      const wuerfle = async (fertigkeit) => {
+        merk.drohen = false;
+        if (await tu({ typ: 'probe', fertigkeit, extra })) { merk.extra = 0; merk.helfer = 0; app.zeichne(true); }
+      };
       const verbraucht = s.zug && (s.zug.probe || !s.zug.punkte);
       const zu = s.phase !== 'quest' || ich.leben === 0 || verbraucht;
       return [
@@ -167,12 +175,14 @@ export function spielerAnsicht(s, app) {
             stufen(bonus, 'Bonus oder Abzug', (d) => { merk.extra = bonus + d; app.zeichne(); }, { min: -3, max: 2, anzeige: vor(bonus) })),
           h('div', { class: 'proben' }, Object.entries(fertigkeiten).filter(([id]) => geprueft(id)).map(([id, name]) => {
             const n = Math.max(1, ich.wuerfel[id] + extra);
-            return h('button', { type: 'button', disabled: zu, onclick: async () => { if (await tu({ typ: 'probe', fertigkeit: id, extra })) { merk.extra = 0; merk.helfer = 0; app.zeichne(true); } } },
+            return h('button', { type: 'button', disabled: zu, onclick: () => (id === 'drohen' && folgen ? (merk.drohen = true, app.zeichne()) : wuerfle(id)) },
               h('b', {}, name), h('span', {}, `${n} Würfel`), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
           })),
+          merk.drohen && !zu && h('div', { class: 'blatt ruf-auf' }, h('p', { class: 'warnung' }, `Drohen ${folgen}. Wirklich drohen?`),
+            h('div', { class: 'knoepfe' }, knopf('Ja, drohen', () => wuerfle('drohen'), 'zweit'), knopf('Lieber nicht', () => { merk.drohen = false; app.zeichne(); }, 'leise'))),
           zu && h('p', { class: 'hinweis' }, ich.leben === 0 ? 'Du liegst am Boden und kannst nicht würfeln.'
             : !verbraucht ? 'Gewürfelt wird, sobald die Quest läuft.' : s.zug.probe ? 'Du hast in diesem Zug schon gewürfelt.' : 'Du hast keinen Aktionspunkt mehr.')),
-        s.proben.length > 1 && h('section', {}, h('h2', {}, 'Letzte Würfe'), h('ul', { class: 'liste' }, s.proben.slice(0, -1).reverse().slice(0, 5).map((p) =>
+        andere.length > 0 && h('section', {}, h('h2', {}, 'Letzte Würfe'), h('ul', { class: 'liste' }, andere.reverse().slice(0, 5).map((p) =>
           h('li', {}, `${s.helden.find((x) => x.id === p.held)?.name || '?'}: ${fertigkeiten[p.fertigkeit]}, ${erfolgeText(p.erfolge)}`)))),
       ];
     },
