@@ -11,6 +11,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Quest 2 in der App, mit Karte von Kesselbach
 - [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
 - [x] Skills für Browsertest (`playwright-cli`) und Datenbank (`supabase`), Spieltest mit mehreren Handys (`tools/spieltest.js`)
+- [x] Nachrichten: Hinweis auf ungelesene Post auf jeder Seite, Tippen wird beim Neuzeichnen nicht mehr unterbrochen, Empfänger steht auf dem Sendeknopf, Nachrichten auf Pergament (nur Webseite, Server unverändert)
 - [x] Gemeinsames Spielfeld (auch für großen Bildschirm): Spielleiter setzt Figuren, Zeichen und Aushang (nach Änderungen am Server die Edge Function neu hochladen)
 - [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
 
@@ -29,4 +30,5 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - Keine Geheimnisse der Geschichte im Repo
 
 ## Gut zu wissen
+- Ein Handy mit dunklem Bildschirm fragt nicht nach: Neue Post sieht man erst, wenn man es wieder anschaltet. iPhones vibrieren im Browser nicht.
 - Supabase hält kostenlose Projekte an, wenn sie länger nicht benutzt werden. Vor einem Spieleabend kurz prüfen und bei Bedarf im Supabase-Dashboard wieder starten.

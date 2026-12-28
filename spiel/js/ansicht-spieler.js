@@ -3,6 +3,10 @@ import { spielfeld } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
 export const ungelesen = (s) => s.nachrichten.filter((n) => n.von === 'sl' && !n.gelesen).length;
+export const neuePost = (alt, neu) => {
+  const bisher = Math.max(0, ...alt.nachrichten.map((n) => n.nr));
+  return neu.nachrichten.some((n) => n.von === 'sl' && !n.gelesen && n.nr > bisher);
+};
 
 export function spielerAnsicht(s, app) {
   const { tu, merk } = app;
@@ -79,6 +83,17 @@ export function spielerAnsicht(s, app) {
     h('button', { type: 'button', 'aria-pressed': String(m.id === ich.id), onclick: () => app.wechsle(m.id) },
       wappen(m.id), h('span', {}, m.name), m.id !== ich.id && (m.post > 0 || m.ruft) && h('i', { class: 'neu', 'aria-label': 'Neues' }, '!'))));
 
+  // Ungeöffnete Post bleibt auf jeder Seite sichtbar, auch für die andere eigene Figur.
+  const postruf = () => {
+    if (merk.tab === 'post') return null;
+    const n = ungelesen(s);
+    const zurPost = () => { merk.tab = 'post'; app.zeichne(true); };
+    return [
+      n > 0 && knopf(n === 1 ? 'Neue Nachricht für dich. Ansehen' : `${n} neue Nachrichten für dich. Ansehen`, zurPost, 'postruf'),
+      s.meine.filter((m) => m.id !== ich.id && m.post > 0).map((m) => knopf(`Post für ${m.name}. Ansehen`, () => { merk.tab = 'post'; app.wechsle(m.id); }, 'postruf')),
+    ];
+  };
+
   const seiten = {
     held: () => [
       wahlblatt(),
@@ -149,5 +164,5 @@ export function spielerAnsicht(s, app) {
       h('section', {}, h('h2', {}, 'Was geschah'), h('ul', { class: 'liste' }, [...s.protokoll].reverse().map((p) => h('li', {}, p.text)))),
     ],
   };
-  return [h('header', { class: 'kopf' }, h('h1', {}, s.quest), zeitleiste(s), gruppenleiste(s), figurenwahl()), h('main', {}, seiten[merk.tab]())];
+  return [h('header', { class: 'kopf' }, h('h1', {}, s.quest), zeitleiste(s), gruppenleiste(s), figurenwahl()), h('main', {}, postruf(), seiten[merk.tab]())];
 }

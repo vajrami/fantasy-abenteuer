@@ -4,7 +4,7 @@ import { regelSeite } from './ansicht-regeln.js';
 
 export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['brett', 'Spielfeld', 'ziel'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief'], ['regeln', 'Regeln', 'regler']];
 const NAMEN = { ruf: 'Ruf', loyal: 'Loyalität', beutel: 'Beutel', leben: 'Leben' };
-export const fluesterZahl = (s) => s.nachrichten.filter((n) => n.von !== 'sl').length;
+export const fluestern = (s) => s.nachrichten.filter((n) => n.von !== 'sl');
 
 export function leiterAnsicht(s, app) {
   const { tu, merk, inhalt } = app;
@@ -18,6 +18,12 @@ export function leiterAnsicht(s, app) {
   const wahl = inhalt.wahl;
   const zweig = s.wahl?.zweig || null;
   const nameBetroffen = () => (s.betroffen ? name(s.betroffen) : wahl?.betroffen?.sonst || '');
+  // Schicken mit Rückmeldung, an wen es ging.
+  const schicke = async (nachricht) => {
+    if (!await tu({ typ: 'nachricht', ...nachricht })) return false;
+    app.melde(`Geschickt an ${nachricht.an ? name(nachricht.an) : 'alle'}.`);
+    return true;
+  };
   const fuelle = (t) => t.replaceAll('{betroffen}', () => nameBetroffen());
   const bearbeite = (n, an) => { merk.entwurf = { an: an || '', art: n.art, text: n.text, vorschlag: n.id }; merk.tab = 'post'; app.zeichne(true); };
   const vorschlag = (n, an) => {
@@ -25,7 +31,7 @@ export function leiterAnsicht(s, app) {
     return h('article', { class: `vorschlag a-${n.art}${weg ? ' erledigt' : ''}` },
       h('small', {}, h('b', {}, ARTEN[n.art][0]), ` an ${an ? name(an) : 'alle'}`, weg && ' · gesendet'), h('p', {}, n.text),
       (n.notiz || folgeText(n.folge)) && h('small', { class: 'fuer-dich' }, n.notiz || `Beim Senden: ${folgeText(n.folge)}`),
-      h('div', { class: 'knoepfe' }, knopf(weg ? 'Noch einmal senden' : 'Senden', () => tu({ typ: 'nachricht', an, art: n.art, text: n.text, vorschlag: n.id }), 'zweit', { disabled: weg && !!n.folge }),
+      h('div', { class: 'knoepfe' }, knopf(weg ? 'Noch einmal senden' : 'Senden', () => schicke({ an, art: n.art, text: n.text, vorschlag: n.id }), 'zweit', { disabled: weg && !!n.folge }),
         !(weg && n.folge) && knopf('Ändern', () => bearbeite(n, an), 'leise')));
   };
 
@@ -174,15 +180,18 @@ export function leiterAnsicht(s, app) {
     regeln: () => regelSeite(s, app),
     post: () => {
       const e = merk.entwurf;
+      if (e.an && !s.helden.some((x) => x.id === e.an)) e.an = '';
       const original = inhalt.nachrichten.concat(inhalt.gelegenheiten).find((n) => n.id === e.vorschlag);
       return [
         h('section', { class: 'blatt' }, h('h2', {}, 'Nachricht schreiben'),
           h('fieldset', {}, h('legend', {}, 'An'), [['', 'Alle'], ...s.helden.map((x) => [x.id, x.name])].map(([id, n]) => knopf(n, () => { e.an = id; app.zeichne(); }, 'wahl', { 'aria-pressed': String(e.an === id) }))),
           h('fieldset', {}, h('legend', {}, 'Art'), Object.entries(ARTEN).map(([id, [n]]) => knopf(n, () => { e.art = id; app.zeichne(); }, `wahl a-${id}`, { 'aria-pressed': String(e.art === id) }))),
           h('label', { for: 'entwurf' }, ARTEN[e.art][1]),
-          h('textarea', { id: 'entwurf', rows: 4, maxlength: 600, value: e.text, oninput: (x) => { e.text = x.target.value; } }),
+          h('textarea', { id: 'entwurf', rows: 4, maxlength: 600, value: e.text, oninput: (x) => { merk.entwurf.text = x.target.value; } }),
           original?.folge && e.an && h('small', { class: 'fuer-dich' }, `Beim Senden: ${folgeText(original.folge)}`),
-          knopf('Senden', async () => { if (await tu({ typ: 'nachricht', an: e.an || null, art: e.art, text: e.text, vorschlag: e.vorschlag })) { merk.entwurf = { an: '', art: 'neutral', text: '' }; app.zeichne(); } }, 'haupt')),
+          s.helden.some((x) => x.id === e.an && x.frei) && h('small', { class: 'warnung' }, `${name(e.an)} hat gerade kein Handy. Die Nachricht wartet, bis jemand den Platz wieder übernimmt.`),
+          // Empfänger und Art bleiben stehen, damit die nächste Nachricht nicht aus Versehen an alle geht.
+          knopf(`An ${e.an ? name(e.an) : 'alle'} senden`, async () => { if (await schicke({ an: e.an || null, art: e.art, text: e.text, vorschlag: e.vorschlag })) { merk.entwurf = { an: e.an, art: e.art, text: '' }; app.zeichne(); } }, 'haupt')),
         h('section', {}, h('h2', {}, 'Verlauf'), !s.nachrichten.length && h('p', { class: 'hinweis' }, 'Noch keine Nachrichten.'),
           [...s.nachrichten].reverse().slice(0, 40).map((n) => (n.von === 'sl'
             ? h('article', { class: `brief a-${n.art}` }, h('small', {}, h('b', {}, ARTEN[n.art][0]), ` an ${n.an ? name(n.an) : 'alle'}, `, n.an ? (n.gelesen.length ? 'gelesen' : 'noch zu') : `${n.gelesen.length} von ${s.helden.length} gelesen`), h('p', {}, n.text))

@@ -79,8 +79,10 @@ try {
     await leiter.knopf(g.name);
     await leiter.knopf('Geheim', false);
     await leiter.p.locator('#entwurf').fill(`Geheim nur für ${g.name}`);
-    await leiter.knopf('Senden');
+    await leiter.knopf(`An ${g.name} senden`);
     await leiter.p.locator('article.brief', { hasText: `Geheim nur für ${g.name}` }).waitFor();
+    // Der Empfänger bleibt stehen, damit die nächste geheime Nachricht nicht an alle geht.
+    await leiter.p.getByRole('button', { name: `An ${g.name} senden`, exact: true }).waitFor();
   }
   for (const g of helden) {
     await g.tab('Post');
@@ -108,13 +110,13 @@ try {
   await erster.p.getByText('Keine Verbindung').waitFor();
   await leiter.knopf(erster.name);
   await leiter.p.locator('#entwurf').fill('Während du weg warst');
-  await leiter.knopf('Senden');
+  await leiter.knopf(`An ${erster.name} senden`);
   await erster.p.context().setOffline(false);
   await erster.p.locator('button.brief.zu').first().waitFor({ timeout: 15000 });
   schritt('Post kommt nach einem Verbindungsabbruch nach');
 
   for (const g of helden) for (const t of ['Held', 'Post', 'Würfeln', 'Dorf']) { await g.tab(t); await g.bild(`3-${t}`); }
-  for (const t of ['Jetzt', 'Orte', 'Helden', 'Post']) { await leiter.tab(t); await leiter.bild(`3-${t}`); }
+  for (const t of ['Jetzt', 'Orte', 'Spielfeld', 'Helden', 'Post', 'Regeln']) { await leiter.tab(t); await leiter.bild(`3-${t}`); }
   assert.deepEqual(fehler, [], 'Fehler auf den Seiten');
   schritt('Alle Ansichten ohne Fehler und nicht zu breit');
   console.log(`\nBestanden mit ${anzahl} Helden. Bilder: ${ordner}`);
