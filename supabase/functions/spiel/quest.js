@@ -11,6 +11,8 @@ const TEXTE = {
   zuSpaet: 'Die Glocke hat geläutet. Jetzt zählt nur noch, was im Karren liegt.',
   sagt: `${NAMEN.koenig} sagt`,
   kartenHinweis: 'Jeder Weg zwischen zwei Orten ist ein Schritt.',
+  helfer: 'für jeden Helden auf deinem Feld',
+  vorzeitig: '', // Beschriftung eines Knopfs "direkt zum Schluss"; leer heißt: kein Knopf
 };
 
 export function vervollstaendige(id, roh) {
@@ -21,7 +23,7 @@ export function vervollstaendige(id, roh) {
   }
   return {
     entscheidungen: {}, nachrichten: [], gelegenheiten: [], abschnitte: [], marken: [],
-    karte: 'unterfurt.svg', beiDrohen: {}, grenzen: {}, ergebnisZaehler: zaehler.karren ? 'karren' : null,
+    karte: 'unterfurt.svg', punkte: null, taten: null, proben: null, wahl: null, beiDrohen: {}, grenzen: {}, ergebnisZaehler: zaehler.karren ? 'karren' : null,
     ...roh,
     id, nr: roh.nr ?? (Number(id.split('-')[1]) || 1),
     texte: { ...TEXTE, ...roh.texte },
