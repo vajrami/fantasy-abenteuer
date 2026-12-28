@@ -11,8 +11,15 @@
 <noscript>Für das Spiel muss JavaScript eingeschaltet sein.</noscript>
 <script type="module">
 import { starte } from './js/runde.js';
+import { starteBrett } from './js/ansicht-brett.js';
 import { sendeAn } from './js/netz.js';
 import { SERVER } from './js/config.js';
 const ladeKarte = (name) => fetch(`bilder/${name}`).then((r) => (r.ok ? r.text() : Promise.reject()));
-starte(document.getElementById('app'), { sende: sendeAn(SERVER), ladeKarte });
+const wurzel = document.getElementById('app');
+const sende = sendeAn(SERVER);
+// Mit ?brett=CODE zeigt dieses Gerät nur das gemeinsame Spielfeld.
+const brett = new URLSearchParams(location.search).get('brett');
+const zeigeBrett = (code) => { location.search = `?brett=${encodeURIComponent(code.toUpperCase())}`; };
+if (brett != null) starteBrett(wurzel, { sende, ladeKarte, code: brett, beende: () => { location.search = ''; } });
+else starte(wurzel, { sende, ladeKarte, zeigeBrett });
 </script></body></html>

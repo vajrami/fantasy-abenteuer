@@ -6,7 +6,7 @@ import * as leiter from './ansicht-leiter.js';
 
 const PLATZ = 'koenig-platz';
 
-export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt = 2500, raumAusLink = new URLSearchParams(location.search).get('raum') }) {
+export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt = 2500, zeigeBrett, raumAusLink = new URLSearchParams(location.search).get('raum') }) {
   const lies = () => { try { return JSON.parse(speicher.getItem(PLATZ)); } catch { return null; } };
   const schreib = (wert) => { try { wert ? speicher.setItem(PLATZ, JSON.stringify(wert)) : speicher.removeItem(PLATZ); } catch { /* privates Fenster: Platz gilt nur bis zum Neuladen */ } };
 
@@ -139,7 +139,14 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     return [titel, h('main', {}, formular(async () => {
       start.raum = await sende({ art: 'raum_ansehen', code: start.code }); start.seite = 'held'; start.held = null;
     }, h('h2', {}, 'Mitspielen'), feld('code', 'Raumcode vom Spielleiter', { maxlength: 5, class: 'codefeld', autocapitalize: 'characters', required: true }), h('button', { class: 'haupt' }, 'Weiter')),
-    knopf('Ich bin der Spielleiter', () => { start.seite = 'leiter'; start.code = ''; start.fehler = ''; zeichne(true); }, 'leise'))];
+    knopf('Ich bin der Spielleiter', () => { start.seite = 'leiter'; start.code = ''; start.fehler = ''; zeichne(true); }, 'leise'),
+    zeigeBrett && knopf('Spielfeld auf großem Bildschirm zeigen', () => zeigeBrett(start.code.trim()), 'leise'))];
+  }
+
+  // Adresse, unter der alle das Spielfeld sehen können (nur lesen).
+  const brettAdresse = () => { const a = new URL(location.href); a.search = `?brett=${platz.code}`; a.hash = ''; return a.href; };
+  async function kopiereBrettLink() {
+    try { await navigator.clipboard.writeText(brettAdresse()); melde('Link zum Spielfeld ist kopiert.'); } catch { melde(brettAdresse()); }
   }
 
   async function kopiereLink() {
@@ -162,7 +169,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
       merk.tab ||= TABS[0][0];
       if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluesterZahl(s);
       const neu = istSL ? leiter.fluesterZahl(s) - merk.fluesternGesehen : spieler.ungelesen(s);
-      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink };
+      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink, kopiereBrettLink, brettAdresse };
       wurzel.replaceChildren(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),

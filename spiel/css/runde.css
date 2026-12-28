@@ -122,7 +122,7 @@ main>details+details{margin-top:-14px}
 footer{padding:0 16px 16px;color:var(--blass)}footer summary{font-size:17px}
 
 /* Unten */
-nav{position:fixed;z-index:4;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--tinte);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;z-index:4;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--tinte);padding-bottom:env(safe-area-inset-bottom)}
 nav button{position:relative;background:none;border:0;border-radius:0;color:var(--nav-schrift);display:grid;justify-items:center;gap:2px;font-size:16px;padding:9px 2px 8px;min-height:66px}
 nav .bild{width:28px;height:28px}nav [aria-current]{background:var(--pergament);color:var(--tinte)}
 .neu{position:absolute;top:5px;left:calc(50% + 8px);min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--neu);color:var(--weiss);font:16px/22px var(--titel);text-align:center}
@@ -130,3 +130,33 @@ nav .bild{width:28px;height:28px}nav [aria-current]{background:var(--pergament);
 .zettel.da{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:no-preference){.frisch .w6{animation:roll .45s ease-out}@keyframes roll{from{transform:rotate(-200deg) scale(.4)}}}
 @media(prefers-reduced-motion:reduce){.zettel{transition:none}}
+
+/* Gemeinsames Spielfeld (ansicht-brett.js) */
+.feld{position:relative}
+.feld .karte{line-height:0}
+.stein{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;padding:0;min-height:0;background:none;border:0;line-height:1.1;pointer-events:none}
+.stein .wappen{width:34px;height:38px;filter:drop-shadow(0 0 2px var(--hell)) drop-shadow(0 0 1px var(--tinte))}
+.stein .wappen .bild{width:21px;height:21px;margin-top:-5px}
+.stein small{color:var(--tinte);background:var(--hell);border:1px solid var(--tinte);border-radius:5px;padding:0 4px;font-size:14px;white-space:nowrap}
+.marker{width:34px;height:34px;display:grid;place-items:center;border-radius:50% 45% 53% 47%;background:var(--hell);border:2px solid var(--tinte)}
+.m-gegner{background:var(--rot);color:var(--auf-dunkel)}.m-person{background:var(--dunkel)}.m-ziel{background:var(--gruen);color:var(--auf-dunkel)}
+.lenkbar .karte{cursor:crosshair}
+.lenkbar.mit-wahl .karte{outline:3px solid var(--rot);outline-offset:2px}
+.aushang{font-size:20px;line-height:1.5;white-space:pre-line}
+.auswahl{display:flex;flex-wrap:wrap;gap:8px}.auswahl button{display:flex;gap:6px;align-items:center}
+.auswahl .wappen{width:24px;height:28px}.auswahl .wappen .bild{width:16px;height:16px;margin-top:-4px}
+a.knopf{display:block;text-align:center;color:var(--tinte);background:var(--dunkel);border:1.5px solid var(--tinte);border-radius:11px 8px 12px 7px/8px 12px 7px 11px;padding:11px 14px;font-family:var(--titel);text-decoration:none}
+
+/* Großer Bildschirm */
+.grossbild{max-width:none!important;padding-bottom:0!important;display:flex;flex-direction:column}
+.grossbild main{flex:1;align-content:start}
+.grossbild .kopf h1{font-size:clamp(24px,3vw,44px)}
+.grossbild .kopfzeile{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grossbild .kopf .leise{color:var(--nav-schrift)}
+@media(min-width:800px){
+ .grossbild main{grid-template-columns:auto minmax(0,1fr);gap:28px;padding:20px 28px;font-size:22px}
+ .grossbild .buehne{width:min(56vw,calc((100vh - 190px) * 360 / 470))}
+ .grossbild .stein .wappen{width:52px;height:58px}.grossbild .stein .wappen .bild{width:32px;height:32px;margin-top:-8px}
+ .grossbild .stein small{font-size:18px}.grossbild .marker{width:50px;height:50px}.grossbild .marker .bild{width:30px;height:30px}
+ .grossbild .aushang{font-size:28px}
+}

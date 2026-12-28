@@ -259,3 +259,36 @@ test('Sonderregeln: ein Punkt, nur erlaubte Taten und Proben, direkt zum Schluss
   z = mitWahl(z, 'sl', { typ: 'nachricht', an: 'krieger', art: 'geheim', text: 'Leise.', vorschlag: 'leise' });
   assert.deepEqual(z.gesendet, ['leise:krieger']);
 });
+
+test('Spielfeld: nur der Spielleiter setzt Figuren, Zeichen und Aushang', () => {
+  let z = sl(gestartet('krieger', 'heiler'), { typ: 'brett_figur', held: 'krieger', x: 500, y: 200 });
+  z = sl(z, { typ: 'brett_zeichen', art: 'gegner', name: ' Knecht ', x: 10, y: 20 });
+  const { nr } = z.brett.zeichen[0];
+  z = sl(z, { typ: 'brett_zeichen', nr, x: 30, y: 40 });
+  z = sl(z, { typ: 'brett_text', text: 'Ihr seid da.' });
+  assert.deepEqual(sicht(z, 'heiler', inhalt).brett, { figuren: { krieger: { x: 500, y: 200 } }, zeichen: [{ nr, art: 'gegner', name: 'Knecht', x: 30, y: 40 }], text: 'Ihr seid da.' });
+  assert.throws(() => sl(z, { typ: 'brett_figur', held: 'krieger', x: 1001, y: 0 }), /nicht auf der Karte/);
+  assert.throws(() => sl(z, { typ: 'brett_zeichen', art: 'constructor', x: 1, y: 1 }), /gibt es nicht/);
+  assert.throws(() => anwenden(z, 'krieger', { typ: 'brett_text', text: 'x' }, inhalt), /geht hier nicht/);
+  z = sl(z, { typ: 'brett_zeichen', nr, weg: true });
+  z = sl(z, { typ: 'brett_figur', held: 'krieger', weg: true });
+  assert.deepEqual([z.brett.figuren, z.brett.zeichen], [{}, []]);
+});
+
+test('Spielfeld zum Zeigen: Raumcode genügt und verrät nichts Geheimes', async () => {
+  const speicher = await db();
+  const leiter = await bearbeite(speicher, { art: 'raum_anlegen', kennwort: 'geheimwort' });
+  const { code } = leiter;
+  await bearbeite(speicher, { art: 'beitreten', code, name: 'Ida', held: 'krieger' });
+  const tu = (aktion) => bearbeite(speicher, { art: 'aktion', code, token: leiter.token, aktion });
+  await tu({ typ: 'starten' });
+  await tu({ typ: 'nachricht', an: 'krieger', art: 'geheim', text: 'Nur für Ida.' });
+  await tu({ typ: 'entscheidung', id: 'bericht', held: 'krieger' });
+  const brett = await bearbeite(speicher, { art: 'brett', code: code.toLowerCase() });
+  const alles = JSON.stringify(brett);
+  for (const geheim of ['Nur für Ida', 'loyal', 'nachrichten', 'erledigt', 'Ehrlich berichtet', 'token', 'inhalt":']) assert.ok(!alles.includes(geheim), geheim);
+  assert.equal(brett.sicht.helden[0].name, 'Ida');
+  assert.deepEqual(await bearbeite(speicher, { art: 'brett', code, version: brett.version }), { gleich: true, version: brett.version });
+  assert.equal((await antworte(speicher, { art: 'brett', code: 'ZZZZZ' })).status, 400);
+  assert.equal((await antworte(speicher, { art: 'aktion', code, aktion: { typ: 'brett_leeren' } })).status, 403);
+});

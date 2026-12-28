@@ -1,4 +1,5 @@
 import { erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { spielfeld } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
 export const ungelesen = (s) => s.nachrichten.filter((n) => n.von === 'sl' && !n.gelesen).length;
@@ -138,7 +139,7 @@ export function spielerAnsicht(s, app) {
       ];
     },
     dorf: () => [
-      s.karte && h('div', { class: 'karte', svg: app.karte }),
+      s.karte && spielfeld(s, app.karte),
       s.karte && h('p', { class: 'hinweis' }, s.texte.kartenHinweis),
       s.karte && h('details', { id: 'regeln' }, h('summary', {}, 'Dein Zug kurz erklärt'), h('p', {}, `Du hast ${s.punkte} Aktionspunkte. 1 Punkt kostet jeweils:`),
         h('ul', { class: 'punkte' }, ['ein Feld laufen', 'eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)', 'Beutel an jemanden auf deinem Feld geben', `rasten: ${R.rast} Leben zurück`, 'jemandem am Boden aufhelfen'].map((t) => h('li', {}, t))),
