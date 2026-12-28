@@ -1,0 +1,55 @@
+// Spielleiter entlasten: Helden laufen selbst, ein Tipp bucht alles.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { anwenden, beitreten, neueRunde, sicht } from '../supabase/functions/spiel/logik.js';
+import { KARTEN, naechsterOrt, punkt } from '../supabase/functions/spiel/orte.js';
+import { vervollstaendige } from '../supabase/functions/spiel/quest.js';
+
+const roh = JSON.parse(fs.readFileSync(new URL('./beispiel-inhalt.json', import.meta.url)));
+const inhalt = vervollstaendige('inhalt', {
+  ...roh,
+  zaehler: { ...roh.zaehler, marte: { text: 'Beutel von Marte', ziel: 2, je: { beutel: 1 } }, damm: { text: 'Punkte am Damm', ziel: 2, kostet: 1 } },
+});
+const sl = (z, aktion) => anwenden(z, 'sl', aktion, inhalt);
+const gestartet = () => sl(sl(['krieger', 'schurke'].reduce((z, id) => beitreten(z, { held: id, name: id, tokenHash: id }), neueRunde()), { typ: 'starten' }), { typ: 'runde' });
+const geh = (z, id, nach) => anwenden(z, id, { typ: 'zug', tat: 'schritt', nach }, inhalt);
+
+test('Orte passen zu den gezeichneten Karten', () => {
+  for (const [datei, skript] of [['unterfurt', 'dorf'], ['kesselbach', 'kesselbach'], ['muehle', 'muehle']]) {
+    const py = fs.readFileSync(new URL(`../tools/${skript}.py`, import.meta.url), 'utf8');
+    const k = KARTEN[`${datei}.svg`];
+    const zeile = (name) => py.split('\n').find((l) => l.startsWith(`${name} = `));
+    const paare = (name, muster) => [...zeile(name).matchAll(muster)].map((m) => m.slice(1));
+    assert.deepEqual(Object.entries(k.orte).map(([id, [, x, y]]) => [id, String(x), String(y)]), paare('ORT', /'(\w+)': \((\d+), (\d+)\)/g));
+    assert.deepEqual(k.wege, paare('WEGE', /\('(\w+)', '(\w+)'\)/g));
+    for (const id of Object.keys(k.orte)) assert.equal(naechsterOrt(k, punkt(k, id).x, punkt(k, id).y), id);
+  }
+});
+
+test('Held läuft auf einem Weg, die Figur zieht mit, Zurücknehmen geht', () => {
+  let z = gestartet();
+  assert.deepEqual(sicht(z, 'krieger', inhalt).zug.nach, ['platz']);
+  assert.throws(() => geh(z, 'krieger', 'damm'), /kein Weg/);
+  z = geh(z, 'krieger', 'platz');
+  const s = sicht(z, 'krieger', inhalt);
+  assert.deepEqual([s.ich.ort, s.zug.punkte, s.brett.figuren.krieger], ['platz', 2, punkt(KARTEN['unterfurt.svg'], 'platz')]);
+  z = anwenden(z, 'krieger', { typ: 'zug_zurueck' }, inhalt);
+  assert.deepEqual([z.orte.krieger, z.helden[0].zug.punkte], ['karren', 3]);
+});
+
+test('Zieht der Spielleiter eine Figur, gilt der nächste Ort', () => {
+  const z = sl(gestartet(), { typ: 'brett_figur', held: 'krieger', ...punkt(KARTEN['unterfurt.svg'], 'korn') });
+  assert.equal(z.orte.krieger, 'korn');
+});
+
+test('Ein Tipp bucht Zähler und Beutel oder Punkte', () => {
+  let z = sl(gestartet(), { typ: 'zaehler', id: 'marte', menge: 5, held: 'krieger' });
+  assert.deepEqual([z.zaehler.marte, z.helden[0].beutel], [2, 2]);
+  z = sl(z, { typ: 'zaehler', id: 'marte', menge: -1, held: 'krieger' });
+  assert.deepEqual([z.zaehler.marte, z.helden[0].beutel], [1, 1]);
+  z = sl(z, { typ: 'zaehler', id: 'damm', menge: 1, held: 'schurke' });
+  assert.equal(z.helden[1].zug.punkte, 2);
+  z.helden[1].zug.punkte = 0;
+  assert.throws(() => sl(z, { typ: 'zaehler', id: 'damm', menge: 1, held: 'schurke' }), /keinen Aktionspunkt/);
+});

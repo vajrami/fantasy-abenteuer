@@ -268,13 +268,14 @@ test('Spielfeld: nur der Spielleiter setzt Figuren, Zeichen und Aushang', () => 
   const { nr } = z.brett.zeichen[0];
   z = sl(z, { typ: 'brett_zeichen', nr, x: 30, y: 40 });
   z = sl(z, { typ: 'brett_text', text: 'Ihr seid da.' });
-  assert.deepEqual(sicht(z, 'heiler', inhalt).brett, { figuren: { krieger: { x: 500, y: 200 } }, zeichen: [{ nr, art: 'gegner', name: 'Knecht', x: 30, y: 40 }], text: 'Ihr seid da.' });
+  const { heiler: start } = z.brett.figuren; // vom Start der Quest
+  assert.deepEqual(sicht(z, 'heiler', inhalt).brett, { figuren: { krieger: { x: 500, y: 200 }, heiler: start }, zeichen: [{ nr, art: 'gegner', name: 'Knecht', x: 30, y: 40 }], text: 'Ihr seid da.' });
   assert.throws(() => sl(z, { typ: 'brett_figur', held: 'krieger', x: 1001, y: 0 }), /nicht auf der Karte/);
   assert.throws(() => sl(z, { typ: 'brett_zeichen', art: 'constructor', x: 1, y: 1 }), /gibt es nicht/);
   assert.throws(() => anwenden(z, 'krieger', { typ: 'brett_text', text: 'x' }, inhalt), /geht hier nicht/);
   z = sl(z, { typ: 'brett_zeichen', nr, weg: true });
   z = sl(z, { typ: 'brett_figur', held: 'krieger', weg: true });
-  assert.deepEqual([z.brett.figuren, z.brett.zeichen], [{}, []]);
+  assert.deepEqual([z.brett.figuren, z.brett.zeichen], [{ heiler: start }, []]);
 });
 
 test('Spielfeld zum Zeigen: Raumcode genügt und verrät nichts Geheimes', async () => {
