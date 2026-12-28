@@ -419,7 +419,7 @@ const LEITER = {
     const stufe = (c ? [...inhalt.ergebnis].sort((x, y) => y.ab - x.ab).find((x) => wert >= x.ab) : inhalt.ergebnis.find((x) => x.id === a.wahl))
       || fehler('Bitte wähle, wie die Quest ausgegangen ist.');
     z.helden.forEach((h) => { h.gold += stufe.gold; });
-    z.ergebnis = { gold: stufe.gold, text: stufe.text, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
+    z.ergebnis = { gold: stufe.gold, text: stufe.text, name: stufe.name || null, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
     z.phase = 'ende'; z.gelegenheit = null;
     merke(z, `Die Quest ist vorbei.${c ? ` ${c.text}: ${wert}.` : ''}`);
   },
@@ -436,10 +436,11 @@ const LEITER = {
     if (z.phase === 'ende') {
       (z.chronik ||= []).push({
         titel: inhalt.titel,
+        ausgang: z.ergebnis ? [z.ergebnis.name, z.ergebnis.text].filter(Boolean).join(': ') : '',
         entscheidungen: z.erledigt.map((x) => `${x.held ? `${z.helden.find((h) => h.id === x.held)?.name || '?'}: ` : ''}${inhalt.entscheidungen[x.id].text}`),
       });
     }
-    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null, orte: {} });
+    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null, orte: {}, protokoll: [] });
     z.helden.forEach((h) => { Object.assign(h, { leben: h.max, beutel: 0, loyalStart: h.loyal }); delete h.zug; });
   },
 };
@@ -517,6 +518,8 @@ export function sicht(z, rolle, inhalt) {
     regeln: regelnFuer(z), questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
     offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen && (!c.zweig || c.zweig === zweig)).map(zaehler),
     punkte: maxPunkte(z), taten: inhalt.taten, nurProben: inhalt.proben,
+    // Was Drohen außer Ruf noch bewirkt, nur bei Zählern, die alle sehen
+    beiDrohen: Object.entries(inhalt.beiDrohen).filter(([id]) => inhalt.zaehler[id]?.offen).map(([id, n]) => `${inhalt.zaehler[id].text} ${n > 0 ? '+' : '−'}${Math.abs(n)}`),
     marken, phase: z.phase, runde: z.runde, runden: z.runden,
     ruf: z.ruf, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
     brett: brettSicht(z),

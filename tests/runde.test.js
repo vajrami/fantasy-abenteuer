@@ -205,7 +205,7 @@ test('Quest wechseln: Ruf, Gold und Loyalität bleiben, eigene Zähler und Ergeb
   assert.equal(a.inhalt.titel, 'Testquest 2');
   assert.deepEqual([a.sicht.phase, a.sicht.ruf, a.sicht.helden[0].loyal, a.sicht.helden[0].beutel, a.sicht.abladen], ['lobby', 1, 6, 0, null]);
   assert.deepEqual(a.sicht.helden[0].loyalGrenzen, [4, 8]);
-  assert.deepEqual(a.sicht.chronik, [{ titel: 'Testquest', entscheidungen: ['Ida: Nehmen'] }]);
+  assert.deepEqual(a.sicht.chronik, [{ titel: 'Testquest', ausgang: 'Zu wenig.', entscheidungen: ['Ida: Nehmen'] }]);
   a = await sl({ typ: 'starten' });
   assert.deepEqual([a.sicht.runden, a.sicht.offen.map((c) => `${c.stand}/${c.ziel}`)], [6, ['0/6', '0/3']]);
   const spieler = await bearbeite(d, { art: 'aktion', code, token: ida.token, aktion: { typ: 'probe', fertigkeit: 'drohen' } });

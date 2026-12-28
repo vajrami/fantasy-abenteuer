@@ -53,3 +53,10 @@ test('Ein Tipp bucht Zähler und Beutel oder Punkte', () => {
   z.helden[1].zug.punkte = 0;
   assert.throws(() => sl(z, { typ: 'zaehler', id: 'damm', menge: 1, held: 'schurke' }), /keinen Aktionspunkt/);
 });
+
+test('Neue Quest: Ausgang steht in der Chronik, „Was geschah“ beginnt leer', () => {
+  const zahlen = { ...inhalt, ergebnisZaehler: null, ergebnis: [{ id: 'gut', name: 'Gut', gold: 1, text: 'Schön.' }] };
+  let z = anwenden(gestartet(), 'sl', { typ: 'beenden', wahl: 'gut' }, zahlen);
+  z = anwenden(z, 'sl', { typ: 'quest_waehlen', quest: 'quest-2' }, zahlen);
+  assert.deepEqual([z.chronik[0].ausgang, z.protokoll], ['Gut: Schön.', []]);
+});

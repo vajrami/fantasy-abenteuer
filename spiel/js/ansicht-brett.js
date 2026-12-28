@@ -168,7 +168,7 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
             aushang(s),
             s.ergebnis && h('div', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`)),
             letzte && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
-            h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), herzen(x.leben, x.max), h('span', {}, `${x.beutel} Beutel`)))),
+            h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), herzen(x.leben, x.max), (s.abladen || x.beutel > 0) && h('span', {}, `${x.beutel} Beutel`)))),
             !s.helden.length && h('p', { class: 'hinweis' }, `Mitspielen: Seite öffnen und den Code ${code.toUpperCase()} eingeben.`)))),
     );
   }
