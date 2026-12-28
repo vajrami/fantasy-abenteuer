@@ -7,7 +7,7 @@ Die Datei enthält Geheimnisse und gehört **nie ins Repo**.
 1. Datei nach dem Muster unten schreiben. Vorlagen mit erfundenem Inhalt: `tests/beispiel-inhalt.json` (Sammelquest) und `tests/beispiel-quest-2.json` (eigene Zähler, gewählter Ausgang).
 2. Lokal prüfen: `node tools/server.js quest1.json quest2.json meinkennwort`.
 3. Als Zeile in die Supabase-Tabelle `einstellungen` legen: `name` = `quest-2`, `wert` = der Inhalt. Die erste Quest heißt aus alter Gewohnheit `inhalt`. Der Server merkt das nach höchstens einer Minute.
-4. Eigene Dorfkarte: SVG nach `spiel/bilder/` (Vorbild: `tools/dorf.py`) und bei `karte` eintragen. Eine Karte zeigt nichts Geheimes.
+4. Eigene Dorfkarte: SVG nach `spiel/bilder/` (Vorbild: `tools/kesselbach.py`, Zeichen-Helfer in `tools/stift.py`) und bei `karte` eintragen. Eine Karte zeigt nichts Geheimes.
 
 Der Spielleiter wählt die Quest vor dem Start und nach dem Ende. Ruf, Gold und Loyalität gehen mit, Leben ist wieder voll.
 
@@ -29,7 +29,7 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `entscheidungen` | Kennung → `text`, `hinweis`, `folge`, `statt` (schließt sich gegenseitig aus), `jeHeld`, `gruppe` |
 | `nachrichten` | `id`, `an` (Held oder leer), `art` (`geheim`, `teilen`, `neutral`), `text`, `folge` |
 | `gelegenheiten` | wie Nachrichten ohne `an`; die App würfelt eine aus |
-| `abschnitte` | `id`, `titel`, `wann` (Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit` |
+| `abschnitte` | `id`, `titel`, `wann` (Runde, `"letzte"` für die letzte Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit` |
 | `texte` | `vorher`, `ankunft`, `schlussKnopf`, `schluss`, `vorbei`, `zuSpaet`, `sagt`, `kartenHinweis` |
 
 Eine `folge` kann `ruf`, `loyal`, `leben`, `beutel` und jeden Zähler ändern.

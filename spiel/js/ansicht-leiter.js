@@ -82,7 +82,7 @@ export function leiterAnsicht(s, app) {
           knopf('Quest starten', () => tu({ typ: 'starten' }, true), 'haupt', { disabled: !s.helden.length }), h('p', { class: 'hinweis' }, 'Die Zahl der Runden richtet sich danach, wie viele jetzt dabei sind.')];
       }
       const wann = s.phase === 'ende' ? 'ende' : s.runde > s.runden ? 'glocke' : s.runde;
-      const dran = inhalt.abschnitte.filter((a) => a.wann === wann);
+      const dran = inhalt.abschnitte.filter((a) => a.wann === wann || (a.wann === 'letzte' && wann === s.runden));
       const letzte = s.proben.at(-1);
       return [
         s.ergebnis && [ergebnis(), questwahl()],
