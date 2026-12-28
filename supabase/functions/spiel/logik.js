@@ -1,7 +1,7 @@
 // Regeln der Runde: kein Netz, kein DOM. Der Zustand ist reines JSON.
 // Geschichte und Geheimnisse kommen als "inhalt" aus der Datenbank, nie aus dem Repo.
 
-import { ARTEN, BRETTZEICHEN, FERTIGKEITEN, HELDEN, ZAHLEN } from './werte.js';
+import { ARTEN, BRETTZEICHEN, KLAENGE, FERTIGKEITEN, HELDEN, ZAHLEN } from './werte.js';
 import { heldWerte, mitExtraRunden, regelAktionen, regelnFuer, regelSicht, schalter, zahlen } from './einstellungen.js';
 
 export { HELDEN };
@@ -439,7 +439,16 @@ Object.assign(LEITER, {
   },
   // Leerer Text nimmt den Aushang ab.
   brett_text(z, a) { brettVon(z).text = typeof a.text === 'string' ? a.text.trim().slice(0, 600) : ''; },
-  brett_leeren(z) { z.brett = leeresBrett(); },
+  brett_leeren(z) { z.brett = { ...leeresBrett(), ...(z.brett?.klang && { klang: z.brett.klang }) }; },
+  // Ton für das Spielfeld. Nur ändern, was mitgeschickt wird. Ein Geräusch bekommt eine Nummer, damit jedes Gerät es genau einmal spielt.
+  brett_klang(z, a) {
+    const k = { musik: '', kulisse: '', laut: KLAENGE.lautStart, ...brettVon(z).klang };
+    const bekannt = (art, name) => (typeof name === 'string' && Object.hasOwn(KLAENGE[art], name) ? name : fehler('Diesen Klang gibt es nicht.'));
+    for (const art of ['musik', 'kulisse']) if (a[art] != null) k[art] = a[art] === '' ? '' : bekannt(art, a[art]);
+    if (a.laut != null) k.laut = Number.isInteger(a.laut) && a.laut >= 1 && a.laut <= KLAENGE.lautMax ? a.laut : fehler('So laut geht es nicht.');
+    if (a.geraeusch != null) k.geraeusch = { nr: ++z.nr, name: bekannt('geraeusch', a.geraeusch) };
+    brettVon(z).klang = k;
+  },
 });
 
 // Was alle sehen. Figuren ohne Held (Platz entfernt) fallen heraus.

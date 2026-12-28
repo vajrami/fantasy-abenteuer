@@ -4,7 +4,7 @@
 - Alle Texte im Spiel sind Deutsch.
 - Zuerst fürs Handy bauen (Hochformat).
 - Stil: Tinte auf Pergament, handgezeichnet.
-- Nur eigene Figuren, Texte und Grafiken, keine geschützten Marken.
+- Figuren und Texte sind eigene. Grafiken und Ton dürfen auch aus freien Quellen kommen (CC0 oder CC BY), Quelle und Lizenz stehen in `spiel/QUELLEN.md`. Keine geschützten Marken.
 - Keine Passwörter oder geheimen Schlüssel ins Repo. Der öffentliche Supabase-Schlüssel ist nur mit aktivierter Row Level Security erlaubt.
 - Konzept: `docs/konzept.md`. Stand und nächste Schritte: `docs/fahrplan.md`.
 

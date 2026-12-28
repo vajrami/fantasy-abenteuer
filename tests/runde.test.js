@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { KLAENGE } from '../supabase/functions/spiel/werte.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -291,4 +293,22 @@ test('Spielfeld zum Zeigen: Raumcode genügt und verrät nichts Geheimes', async
   assert.deepEqual(await bearbeite(speicher, { art: 'brett', code, version: brett.version }), { gleich: true, version: brett.version });
   assert.equal((await antworte(speicher, { art: 'brett', code: 'ZZZZZ' })).status, 400);
   assert.equal((await antworte(speicher, { art: 'aktion', code, aktion: { typ: 'brett_leeren' } })).status, 403);
+});
+
+test('Klang: nur der Spielleiter stellt ihn, jedes Geräusch bekommt eine neue Nummer', () => {
+  let z = sl(gestartet('krieger'), { typ: 'brett_klang', musik: 'hof' });
+  z = sl(z, { typ: 'brett_klang', kulisse: 'regen', geraeusch: 'tuer' });
+  const erste = z.brett.klang.geraeusch.nr;
+  z = sl(z, { typ: 'brett_klang', geraeusch: 'tuer' });
+  assert.deepEqual([z.brett.klang.musik, z.brett.klang.kulisse, z.brett.klang.laut], ['hof', 'regen', KLAENGE.lautStart]);
+  assert.ok(z.brett.klang.geraeusch.nr > erste);
+  assert.equal(sl(z, { typ: 'brett_leeren' }).brett.klang.musik, 'hof');
+  assert.throws(() => sl(z, { typ: 'brett_klang', musik: 'constructor' }), /gibt es nicht/);
+  assert.throws(() => sl(z, { typ: 'brett_klang', laut: 9 }), /So laut/);
+  assert.throws(() => anwenden(z, 'krieger', { typ: 'brett_klang', musik: '' }, inhalt), /geht hier nicht/);
+});
+
+test('Jeder Klang hat eine Datei', () => {
+  const { musik, kulisse, geraeusch } = KLAENGE;
+  for (const name of Object.keys({ ...musik, ...kulisse, ...geraeusch })) assert.ok(existsSync(new URL(`../spiel/klang/${name}.mp3`, import.meta.url)), name);
 });
