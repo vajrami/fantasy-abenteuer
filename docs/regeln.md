@@ -20,6 +20,14 @@ Die App zählt die Punkte in den Runden mit (nicht beim König und nicht nach de
 - Vertippt? Alles außer dem Würfeln kann man in derselben Runde zurücknehmen.
 - Der Spielleiter sieht, wer noch Punkte hat, und kann sie ändern.
 
+## Einstellungen des Spielleiters
+Alle Zahlen in diesen Regeln sind der Standard. Der Spielleiter kann sie für seine Runde ändern, auch mitten im Spiel. Die Änderungen gelten sofort und auch für die nächsten Quests dieses Raums.
+- **Schwierigkeit:** Leicht, Normal oder Schwer. Leicht: Erfolg ab 3, Rasten 3, Aufhelfen 4, 1 Runde mehr. Schwer: Erfolg ab 5, Rasten 1, Aufhelfen 2, 1 Runde weniger.
+- **Zahlen:** Aktionspunkte (auch wenn die Quest selbst etwas anderes vorgibt), Erfolg ab, Rasten, Aufhelfen, Würfel durch Helfer, Ruf-Grenzen beim Reden, Preis fürs Drohen, Runden mehr oder weniger.
+- **Helden:** Leben, Kampf, Reden, Drohen, Wahrnehmung und Heilkraft je Heldenklasse.
+- **Sichtbarkeit und Rechte:** Ob Helden ihre eigene Loyalität sehen (Standard: nein). Ob sie Leben und Beutel selbst ändern dürfen (Standard: ja).
+- **Eingreifen:** alle voll heilen, alle Aktionspunkte auffüllen.
+
 ## Allein spielen
 Wer als einziger Mensch mit dem Spielleiter spielt, kann auf seinem Handy eine zweite Figur dazunehmen und oben zwischen beiden wechseln. Jede Figur hat eigene Werte, Punkte, Post und Loyalität.
 
