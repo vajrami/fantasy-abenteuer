@@ -1,7 +1,8 @@
 import { gruppenleiste, h, herzen, knopf, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { brettLeitung, zeigeKnopf } from './ansicht-brett.js';
 import { regelSeite } from './ansicht-regeln.js';
 
-export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief'], ['regeln', 'Regeln', 'regler']];
+export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['brett', 'Spielfeld', 'ziel'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief'], ['regeln', 'Regeln', 'regler']];
 const NAMEN = { ruf: 'Ruf', loyal: 'Loyalität', beutel: 'Beutel', leben: 'Leben' };
 export const fluesterZahl = (s) => s.nachrichten.filter((n) => n.von !== 'sl').length;
 
@@ -78,7 +79,7 @@ export function leiterAnsicht(s, app) {
   };
 
   const abschnitt = (a) => [
-    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, fuelle(t)))),
+    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, fuelle(t))), zeigeKnopf(s, app, a.vorlesen.map(fuelle).join('\n\n'))),
     a.notiz?.length > 0 && h('ul', { class: 'punkte' }, a.notiz.map((t) => h('li', {}, fuelle(t)))),
     a.feld === 'betroffen' && wahl?.betroffen && trifft(),
     a.feld === 'wahl' && wahl && !zweig && wahlfeld(),
@@ -149,6 +150,7 @@ export function leiterAnsicht(s, app) {
     },
     orte: () => [!s.karte && h('p', { class: 'hinweis' }, 'In dieser Quest gibt es keine Orte.'), s.karte && h('p', { class: 'hinweis' }, 'Tippe auf den Ort, an dem die Helden stehen.'), inhalt.abschnitte.filter((a) => a.ort && passt(a)).map((a) => h('details', { class: 'ort', id: `ort-${a.id}` }, h('summary', {}, a.titel), abschnitt(a))),
       s.karte && h('details', { class: 'ort', id: 'ort-karte' }, h('summary', {}, 'Dorfkarte'), h('div', { class: 'karte', svg: app.karte }))],
+    brett: () => brettLeitung(s, app),
     helden: () => [
       h('section', { class: 'blatt' }, h('h2', {}, 'Für alle'),
         h('div', { class: 'zeile' }, h('span', {}, 'Ruf'), stufen(s.ruf, 'Ruf', (menge) => tu({ typ: 'ruf', menge }), { max: R.rufMax })),
