@@ -18,6 +18,29 @@ export function h(name, eigenschaften, ...kinder) {
   return e;
 }
 
+// Zeichnet neu, lässt aber das Feld stehen, in dem gerade getippt wird.
+// Würde es ersetzt, klappt am Handy die Tastatur zu und die Worterkennung bricht ab.
+export function ersetze(wurzel, kinder, feld) {
+  const neu = h('div', {}, kinder);
+  const ziel = feld && neu.querySelector(`#${CSS.escape(feld.id)}`);
+  const kette = [];
+  for (let a = feld, b = ziel; a && b && a.tagName === b.tagName; a = a.parentNode, b = b.parentNode) {
+    kette.push([a, b]);
+    if (a.parentNode !== wurzel || b.parentNode !== neu) continue;
+    for (const [alt, frisch] of kette) {
+      const eltern = alt.parentNode, davor = [...frisch.parentNode.childNodes];
+      const stelle = davor.indexOf(frisch);
+      [...eltern.childNodes].forEach((x) => { if (x !== alt) x.remove(); });
+      alt.before(...davor.slice(0, stelle));
+      alt.after(...davor.slice(stelle + 1));
+      if (alt !== feld) for (const { name, value } of frisch.attributes) alt.setAttribute(name, value);
+    }
+    if (feld.value !== ziel.value) feld.value = ziel.value;
+    return;
+  }
+  wurzel.replaceChildren(...neu.childNodes);
+}
+
 const bild = (inhalt, klasse = '', box = 24) => `<svg class="bild ${klasse}" viewBox="0 0 ${box} ${box}" aria-hidden="true">${inhalt}</svg>`;
 const STRICH = {
   krieger: '<path d="M5 4l9 9M4 5l9 9M4 4l1 1M11 16l5-5M14 14l5 5.4M13 15l5.4 5"/><path d="M19 4c-3 .6-5 .6-7-.2M12 4c-.2 4 1.6 7 4 8.4C19 10.5 19.8 8 19 4z" transform="translate(1.5 -.5)"/>',

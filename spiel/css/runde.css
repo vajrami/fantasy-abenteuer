@@ -2,6 +2,9 @@
 /* EB Garamond liefert nur die Ziffern: In IM Fell sieht die 1 aus wie ein I. */
 :root{--pergament:#f1e4c3;--hell:#faf1d8;--dunkel:#dcc797;--tinte:#2b2118;--blass:#66533a;--rot:#8c2f1b;--gruen:#4b5d2a;--ocker:#7d5711;color-scheme:light;
  --licht:#f7ecd0;--auf-dunkel:#fff6df;--kopfschrift:#f3e6c4;--linie-dunkel:#bfa974;--gold:#e6c877;--marke:#eda184;--marke-schrift:#f4b59c;--vorbei:#7b6a49;--feld:#fffaea;--auf-dunkel-blass:#e9d9b2;--nav-schrift:#d8c597;--neu:#b13d23;--siegel-rot:#6e2010;--siegel-gruen:#36451c;--siegel-ocker:#5b3e08;--magierin:#3d3a7c;--schurke:#5a3a1e;--heiler:#1f6470;--weiss:#fff;--schimmer:#f3e6c455;
+ --brief-rand:#8a6a35;--brief-brand:#9a6f2e8c;--brief-schatten:#2b211840;
+ /* Körnung des Papiers: ein selbst erzeugtes Rauschen, keine fremde Grafik */
+ --koernung:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .28 0 0 0 0 .1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23k)'/%3E%3C/svg%3E");
  --titel:'EB Garamond','IM Fell English SC',Georgia,serif;--text:'EB Garamond','IM Fell English',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -88,14 +91,20 @@ dl{display:grid;gap:2px}dt{font-size:19px;margin-top:6px}dd{margin:0}
 .figuren .neu{left:auto;right:4px;top:-7px}
 
 /* Post */
-.brief{display:grid;gap:5px;text-align:left;background:var(--hell);border:1.5px solid var(--tinte);border-radius:5px 9px 6px 10px;padding:12px 14px;width:100%}
+/* Jede Nachricht, die man liest, steht auf Pergament. Das Blatt wird nur hier gestaltet (Klasse "brief"). */
+.brief{display:grid;gap:7px;text-align:left;width:100%;padding:16px 18px;font-size:20px;border:1px solid var(--brief-rand);border-radius:3px 8px 4px 9px/9px 4px 8px 3px;
+ background:var(--koernung),radial-gradient(ellipse at 45% 40%,var(--licht),var(--pergament) 55%,var(--dunkel));
+ box-shadow:inset 0 0 18px var(--brief-brand),0 2px 5px var(--brief-schatten)}
+.brief small{color:var(--tinte)}
 .a-geheim small b{color:var(--rot)}.a-teilen small b{color:var(--gruen)}.a-neutral small b{color:var(--ocker)}
 .brief.zu{display:flex;gap:14px;align-items:center;background:var(--dunkel);font-family:var(--text)}
 .brief.zu small,.brief.zu b{color:var(--tinte)}
 .siegel{flex:none;width:52px;height:52px;border-radius:50% 45% 53% 47%/47% 53% 46% 52%;display:grid;place-items:center;color:var(--auf-dunkel);font:19px var(--titel);background:var(--rot);box-shadow:inset 0 0 0 4px var(--siegel-rot)}
 .a-teilen .siegel{background:var(--gruen);box-shadow:inset 0 0 0 4px var(--siegel-gruen)}.a-neutral .siegel{background:var(--ocker);box-shadow:inset 0 0 0 4px var(--siegel-ocker)}
-.von-mir{background:none;border-style:dashed}
+.von-mir{border-style:dashed}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{padding:0 0 4px;font-size:19px}
+
+.postruf{background:var(--rot);color:var(--auf-dunkel);font-size:20px;min-height:52px}
 
 /* Würfel */
 .wurf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.wurf strong{font-size:22px}
