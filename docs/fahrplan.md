@@ -6,6 +6,7 @@ Status: Quest 1 läuft als Handy-App mit Spielleiter, Raumcode, Werten, Nachrich
 - [x] Prototyp ohne Spielleiter (`spiel/laterne.html`)
 - [x] Quest 1 als App: Beitritt per Raumcode, Ansicht für Helden und Spielleiter
 - [x] Supabase: Tabellen und Edge Function `spiel`
+- [x] Aktionspunkte am Handy, zwei Figuren für Solospieler (nach Änderungen am Server die Edge Function neu hochladen)
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
@@ -13,8 +14,7 @@ Status: Quest 1 läuft als Handy-App mit Spielleiter, Raumcode, Werten, Nachrich
 - [ ] Quest 2
 
 ## Später
-- [ ] Wer allein spielt, führt zwei Figuren auf einem Handy (jetzt: ein Held pro Handy)
-- [ ] Figuren auf der Karte in der App bewegen, Aktionspunkte prüfen
+- [ ] Figuren auf der Karte in der App bewegen (dann kann die App auch prüfen, wer auf demselben Feld steht)
 - [ ] Werte in die nächste Quest mitnehmen
 
 ## Entscheidungen

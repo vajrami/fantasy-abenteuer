@@ -41,12 +41,13 @@ async function aendere(db, code, tun) {
   throw new Regelfehler('Gerade ist viel los. Bitte tippe noch einmal.');
 }
 
-async function werFragt(raum, token) {
+// Ein Handy kann zwei Figuren führen. "figur" sagt, welche gerade gemeint ist.
+async function werFragt(raum, token, figur) {
   if (typeof token === 'string' && token) {
     const h = await hash(token);
     if (h === raum.sl_token_hash) return 'sl';
-    const held = raum.zustand.helden.find((x) => x.tokenHash === h);
-    if (held) return held.id;
+    const meine = raum.zustand.helden.filter((x) => x.tokenHash === h);
+    if (meine.length) return (meine.find((x) => x.id === figur) || meine[0]).id;
   }
   throw new Zugriffsfehler('Dein Platz in dieser Runde ist nicht mehr gültig. Tritt bitte neu bei.');
 }
@@ -85,7 +86,7 @@ export async function bearbeite(db, a, zufall = Math.random) {
     }
     case 'stand': {
       const raum = await hole(db, a.code);
-      const rolle = await werFragt(raum, a.token);
+      const rolle = await werFragt(raum, a.token, a.figur);
       const extra = a.mitInhalt && rolle === 'sl' ? { inhalt } : {};
       if (a.version === raum.version && !a.mitInhalt) return { gleich: true, version: raum.version };
       return { ...antwort(raum, rolle), ...extra };
@@ -93,7 +94,7 @@ export async function bearbeite(db, a, zufall = Math.random) {
     case 'aktion': {
       let rolle;
       const raum = await aendere(db, a.code, async (r) => {
-        rolle = await werFragt(r, a.token);
+        rolle = await werFragt(r, a.token, a.figur);
         return { zustand: anwenden(r.zustand, rolle, a.aktion, inhalt, zufall) };
       });
       return antwort(raum, rolle);

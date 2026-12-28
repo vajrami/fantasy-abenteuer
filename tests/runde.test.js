@@ -118,3 +118,67 @@ test('Gleichzeitige Aktionen gehen nicht verloren', async () => {
   await Promise.all(Object.keys(HELDEN).map((held) => bearbeite(d, { art: 'beitreten', code, held, name: held })));
   assert.equal((await d.raum(code)).zustand.helden.length, 5);
 });
+
+const inRunde1 = (...ids) => sl(gestartet(...ids), { typ: 'runde' });
+const zug = (z, wer, tat, mehr = {}) => anwenden(z, wer, { typ: 'zug', tat, ...mehr }, inhalt);
+const punkte = (z, wer) => sicht(z, wer, inhalt).zug.punkte;
+
+test('Drei Aktionspunkte pro Zug, neue Runde füllt auf, Schurke läuft einmal gratis', () => {
+  let z = inRunde1('krieger', 'schurke');
+  for (let i = 0; i < 3; i++) z = zug(z, 'krieger', 'schritt');
+  assert.throws(() => zug(z, 'krieger', 'anderes'), /keinen Aktionspunkt/);
+  z = zug(z, 'schurke', 'schritt');
+  assert.equal(punkte(z, 'schurke'), 3);
+  z = zug(z, 'schurke', 'schritt');
+  assert.equal(punkte(z, 'schurke'), 2);
+  assert.equal(punkte(sl(z, { typ: 'runde' }), 'krieger'), 3);
+  assert.equal(punkte(sl(sl(z, { typ: 'runde' }), { typ: 'runde', zurueck: true }), 'krieger'), 0);
+  assert.throws(() => zug(gestartet('krieger'), 'krieger', 'schritt'), /erst in den Runden/);
+});
+
+test('Nur eine Probe pro Zug, der Spielleiter kann Punkte zurückgeben', () => {
+  const probe = (z) => anwenden(z, 'krieger', { typ: 'probe', fertigkeit: 'kampf' }, inhalt, immer(4));
+  let z = probe(inRunde1('krieger', 'heiler'));
+  assert.equal(punkte(z, 'krieger'), 2);
+  assert.throws(() => probe(z), /schon gewürfelt/);
+  z = sl(z, { typ: 'wert', held: 'krieger', feld: 'punkte', menge: 1 });
+  assert.equal(punkte(probe(z), 'krieger'), 2);
+});
+
+test('Rasten, heilen, aufhelfen, Beutel geben und zurücknehmen', () => {
+  let z = inRunde1('krieger', 'heiler');
+  z.helden[0].leben = 0; z.helden[1].beutel = 3;
+  assert.throws(() => zug(z, 'krieger', 'schritt'), /am Boden/);
+  z = zug(z, 'heiler', 'aufhelfen', { ziel: 'krieger' });
+  assert.equal(z.helden[0].leben, 3);
+  z = zug(z, 'heiler', 'heilen', { ziel: 'krieger' });
+  z = zug(z, 'krieger', 'rasten');
+  assert.equal(z.helden[0].leben, 8);
+  z = zug(z, 'heiler', 'geben', { ziel: 'krieger', menge: 2 });
+  assert.deepEqual([z.helden[0].beutel, z.helden[1].beutel, punkte(z, 'heiler')], [2, 1, 0]);
+  z = anwenden(z, 'heiler', { typ: 'zug_zurueck' }, inhalt);
+  assert.deepEqual([z.helden[0].beutel, z.helden[1].beutel, punkte(z, 'heiler')], [0, 3, 1]);
+  assert.throws(() => zug(z, 'krieger', 'heilen', { ziel: 'heiler' }), /nur der Heiler/);
+  assert.throws(() => zug(z, 'heiler', 'geben', { ziel: 'krieger', menge: 9 }), /So viele/);
+});
+
+test('Allein: zweite Figur auf demselben Handy, nur ohne andere Menschen', async () => {
+  const d = await db();
+  const leiter = await bearbeite(d, { art: 'raum_anlegen', kennwort: 'geheimwort' });
+  const { code } = leiter;
+  const mia = await bearbeite(d, { art: 'beitreten', code, held: 'schurke', name: 'Mia' });
+  const tu = (aktion, figur) => bearbeite(d, { art: 'aktion', code, token: mia.token, figur, aktion });
+  assert.equal(mia.sicht.zweite.length, 4);
+  let a = await tu({ typ: 'zweite_figur', held: 'heiler', name: 'Bruno' });
+  assert.deepEqual([a.sicht.meine.map((m) => m.id), a.sicht.zweite], [['schurke', 'heiler'], null]);
+  await bearbeite(d, { art: 'aktion', code, token: leiter.token, aktion: { typ: 'nachricht', art: 'teilen', text: 'Hallo' } });
+  await bearbeite(d, { art: 'aktion', code, token: leiter.token, aktion: { typ: 'starten' } });
+  a = await tu({ typ: 'gelesen', nr: (await bearbeite(d, { art: 'stand', code, token: mia.token })).sicht.nachrichten[0].nr }, 'heiler');
+  assert.equal(a.sicht.ich.id, 'heiler');
+  assert.deepEqual(a.sicht.meine.map((m) => m.post), [0, 0]);
+  assert.equal(a.sicht.runden, 7);
+
+  const zweiLeute = runde('krieger', 'heiler');
+  assert.equal(sicht(zweiLeute, 'krieger', inhalt).zweite, null);
+  assert.throws(() => anwenden(zweiLeute, 'krieger', { typ: 'zweite_figur', held: 'schurke', name: 'X' }, inhalt), /allein/);
+});

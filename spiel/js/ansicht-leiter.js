@@ -1,4 +1,4 @@
-import { ARTEN, FERTIGKEITEN, gruppenleiste, h, herzen, knopf, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { ARTEN, FERTIGKEITEN, gruppenleiste, h, herzen, knopf, punktbild, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
 
 export const TABS = [['jetzt', 'Jetzt', 'jetzt'], ['orte', 'Orte', 'dorf'], ['helden', 'Helden', 'helden'], ['post', 'Post', 'brief']];
 const NAMEN = { ruf: 'Ruf', loyal: 'Loyalität', beutel: 'Beutel', leben: 'Leben', karren: 'Karren' };
@@ -66,6 +66,8 @@ export function leiterAnsicht(s, app) {
       return [
         s.ergebnis && h('section', { class: 'blatt' }, h('h2', {}, 'Ergebnis'), h('p', {}, `${s.karren} Beutel im Karren, ${s.ergebnis.gold} Gold für jeden. Der König sagt: ${s.ergebnis.text}`), knopf('Quest wieder öffnen', () => tu({ typ: 'wieder_oeffnen' }), 'leise')),
         letzte && h('section', { class: 'blatt schmal' }, h('b', {}, `${name(letzte.held)}: ${FERTIGKEITEN[letzte.fertigkeit]}`), wurfbild(letzte)),
+        s.helden.some((x) => x.punkte != null) && h('section', { class: 'blatt schmal' }, h('b', {}, 'Offene Punkte'),
+          s.helden.map((x) => h('span', { class: 'mitbild' }, x.name, punktbild(x.punkte)))),
         dran.map((a) => h('section', {}, h('h2', {}, a.titel), abschnitt(a))),
         !dran.length && h('section', {}, h('h2', {}, s.runde === s.runden ? 'Letzte Runde' : `Runde ${s.runde}`), h('p', {}, 'Nichts Festes geplant. Frag die Helden: „Was macht ihr als Nächstes?“')),
         s.phase === 'quest' && s.runde > 0 && s.runde <= s.runden && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
@@ -86,6 +88,7 @@ export function leiterAnsicht(s, app) {
         const [lmin, lmax] = inhalt.grenzen?.loyal || [0, 10];
         return h('section', { class: 'blatt charakter' }, h('header', {}, wappen(x.id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.frei ? `${x.klasse}, Platz ist frei` : x.klasse))),
           h('div', { class: 'zeile' }, herzen(x.leben, x.max), stufen(x.leben, `Leben ${x.name}`, wert('leben'), { max: x.max })),
+          x.punkte != null && h('div', { class: 'zeile' }, h('span', {}, 'Aktionspunkte'), stufen(x.punkte, `Aktionspunkte ${x.name}`, wert('punkte'), { max: 3 })),
           h('div', { class: 'zeile' }, h('span', {}, 'Beutel'), stufen(x.beutel, `Beutel ${x.name}`, wert('beutel'))),
           h('div', { class: 'zeile' }, h('span', {}, 'Loyalität', h('small', {}, 'siehst nur du')), stufen(x.loyal, `Loyalität ${x.name}`, wert('loyal'), { min: lmin, max: lmax })),
           h('div', { class: 'zeile' }, h('span', {}, 'Gold'), stufen(x.gold, `Gold ${x.name}`, wert('gold'))),

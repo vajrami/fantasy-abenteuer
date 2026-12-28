@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="css/runde.css">
 <style>
 #wahl{max-width:520px;margin:0 auto;padding:10px 16px 12px;background:#d9c593;display:grid;gap:8px;position:sticky;top:0;z-index:6;border-bottom:2px solid var(--tinte)}
-#wahl div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#wahl button{padding:6px 4px}
+#wahl div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#wahl button{padding:6px 4px}
 </style></head>
 <body><div id="wahl"><p>Vorschau auf einem Gerät: Wessen Handy siehst du?</p><div></div></div><div id="app"><p class="lade">Die Tinte trocknet noch …</p></div>
 <script type="module">
@@ -32,6 +32,13 @@ for (const [name, held] of [['Ida', 'schurke'], ['Ben', 'krieger']]) {
   const da = await sende({ art: 'beitreten', code: sl.code, name, held });
   handys.push([name, merker({ code: da.code, token: da.token })]);
 }
+// Vierte Ansicht: eine eigene Runde, in der jemand allein mit zwei Figuren spielt
+const solo = await sende({ art: 'raum_anlegen', kennwort: 'vorschau' });
+const mia = await sende({ art: 'beitreten', code: solo.code, name: 'Mia', held: 'schurke' });
+const miasHandy = { code: mia.code, token: mia.token };
+await sende({ art: 'aktion', ...miasHandy, aktion: { typ: 'zweite_figur', held: 'heiler', name: 'Bruno' } });
+for (const typ of ['starten', 'runde']) await sende({ art: 'aktion', code: solo.code, token: solo.token, aktion: { typ } });
+handys.push(['Mia (allein)', merker(miasHandy)]);
 let halt = () => {};
 const leiste = document.querySelector('#wahl div');
 function zeige(i) {

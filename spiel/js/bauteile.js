@@ -72,6 +72,9 @@ export function zeitleiste(s) {
       class: [r < s.runde ? 'vorbei' : r === s.runde ? 'jetzt' : '', s.marken.includes(r) ? 'marke' : ''].join(' '),
     }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))));
 }
+export const punktbild = (punkte, max = 3) => h('span', { class: 'ap', role: 'img', 'aria-label': `${punkte} von ${max} Aktionspunkten` },
+  Array.from({ length: max }, (_, i) => h('i', { class: i < punkte ? 'an' : null })));
+
 export const gruppenleiste = (s) => h('div', { class: 'gruppe' },
   h('div', {}, h('span', {}, `Ruf ${s.ruf}`), skala(s.ruf, 'Ruf der Gruppe')),
   h('div', {}, zeichen('karren'), h('span', {}, `${s.karren} von ${s.zielBeutel} Beuteln`)));

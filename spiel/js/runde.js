@@ -26,10 +26,15 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
     const alt = stand?.sicht;
     stand = { version: antwort.version, sicht: antwort.sicht };
     const neu = stand.sicht;
+    if (alt && alt.ich?.id !== neu.ich?.id) return true;
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
     if (alt && neu.rolle !== 'sl') {
       if (spieler.ungelesen(neu) > spieler.ungelesen(alt)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
       else if (neu.gelegenheit?.status === 'wartet' && !alt.gelegenheit) { merk.tab = 'held'; melde('Moment mal …'); navigator.vibrate?.([80, 60, 80]); }
+      else {
+        const andere = neu.meine.find((m) => m.id !== neu.ich.id && alt.meine.some((v) => v.id === m.id && (m.post > v.post || (m.ruft && !v.ruft))));
+        if (andere) { melde(`Schau bei ${andere.name} nach.`); navigator.vibrate?.(120); }
+      }
     } else if (alt && leiter.fluesterZahl(neu) > leiter.fluesterZahl(alt)) melde('Jemand flüstert dir etwas zu.');
     return true;
   }
@@ -69,6 +74,21 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
     } catch (e) {
       if (e.status === 403) verlasse(e.message); else melde(e.message);
       return false;
+    } finally { beschaeftigt = false; wurzel.classList.remove('wartet'); }
+  }
+
+  // Zwischen den eigenen Figuren wechseln
+  async function wechsle(figur) {
+    if (beschaeftigt || figur === stand.sicht.ich.id) return;
+    beschaeftigt = true; wurzel.classList.add('wartet');
+    const neu = { ...platz, figur };
+    try {
+      const antwort = await sende({ art: 'stand', ...neu });
+      platz = neu; schreib(platz); merk.extra = 0; merk.geben = 1; ohneNetz = false;
+      stand = { version: antwort.version, sicht: antwort.sicht };
+      zeichne(true);
+    } catch (e) {
+      if (e.status === 403) verlasse(e.message); else melde(e.message);
     } finally { beschaeftigt = false; wurzel.classList.remove('wartet'); }
   }
 
@@ -130,7 +150,7 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
       merk.tab ||= TABS[0][0];
       if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluesterZahl(s);
       const neu = istSL ? leiter.fluesterZahl(s) - merk.fluesternGesehen : spieler.ungelesen(s);
-      const app = { tu, merk, inhalt, karte, code: platz.code, zeichne, kopiereLink };
+      const app = { tu, wechsle, merk, inhalt, karte, code: platz.code, zeichne, kopiereLink };
       wurzel.replaceChildren(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),
