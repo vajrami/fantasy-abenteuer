@@ -8,6 +8,8 @@ spiel/                       die Webseite
   js/runde.js                Startseite, Verbindung, Neuzeichnen
   js/ansicht-spieler.js      Handy der Helden
   js/ansicht-leiter.js       Handy des Spielleiters
+  js/ansicht-brett.js        gemeinsames Spielfeld (großer Bildschirm mit ?brett=CODE, Steuerung, Karte mit Figuren)
+  js/ansicht-regeln.js       Reiter "Regeln" des Spielleiters
   js/bauteile.js             Knöpfe, Herzen, Würfel, Symbole
   js/config.js               Adresse des Servers, Name des Spiels
   css/runde.css              Aussehen (Farben und Schriften ganz oben)
@@ -17,6 +19,7 @@ supabase/functions/spiel/    der Server (Edge Function "spiel")
   werte.js                   Zahlen, Namen, Helden, Bezeichnungen
   quest.js                   Standardwerte einer Quest
   logik.js                   reine Spiellogik, kein Netz
+  einstellungen.js           was der Spielleiter je Raum ändern darf
   kern.js                    Anfragen, Kennwort, wer darf was
   index.js                   Verbindung zur Datenbank
 supabase/migrations/         Tabellen
@@ -30,6 +33,7 @@ tests/                       node --test
 | Was | Wo |
 |---|---|
 | Zahlen (Punkte, Würfel, Runden, Ruf), Helden, König | `supabase/functions/spiel/werte.js` |
+| Was der Spielleiter einstellen kann (Grenzen, Stufen, Schalter) | `supabase/functions/spiel/einstellungen.js` |
 | Neuer Held | dazu Symbol in `bauteile.js` und Farbe in `runde.css` |
 | Geschichte, Zähler, Ergebnis einer Quest | Quest-Inhalt, siehe `docs/quests.md` |
 | Farben, Schriften | `spiel/css/runde.css`, ganz oben |
@@ -42,6 +46,11 @@ Farben, Wege und Häuser der Dorfkarten stehen in `tools/stift.py`.
 - Ein Zustandsobjekt (JSON) pro Raum. Jede Aktion: `neuerZustand = anwenden(zustand, rolle, aktion, inhalt)`.
 - Die Regeln laufen nur auf dem Server. Ein Handy bekommt nur, was seine Rolle sehen darf (`sicht`).
 - Die Handys fragen alle 2,5 Sekunden nach. Jeder Raum hat eine Versionsnummer, damit keine Aktion verloren geht.
+
+## Spielfeld
+- Der große Bildschirm braucht nur den Raumcode (Anfrage `brett`, nur lesen). Er bekommt nichts Geheimes.
+- Ändern darf nur der Spielleiter (Aktionen `brett_*`). Plätze sind Tausendstel von Breite und Höhe der Karte, so passt jede Karte.
+- Was der Spielleiter aushängt, sehen alle. Von selbst erscheint kein Text der Quest.
 
 ## Geheimnisse
 - Texte und Geheimnisse der Quests liegen in der Tabelle `einstellungen` (`inhalt`, `quest-2`, …), nie im Repo. Nur das Handy des Spielleiters bekommt sie.

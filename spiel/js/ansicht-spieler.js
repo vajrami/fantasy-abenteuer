@@ -1,4 +1,5 @@
 import { erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { spielfeld } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
 export const ungelesen = (s) => s.nachrichten.filter((n) => n.von === 'sl' && !n.gelesen).length;
@@ -20,6 +21,7 @@ export function spielerAnsicht(s, app) {
   const { taten, fertigkeiten, arten } = R;
   const geht = (tat) => !s.taten || s.taten.includes(tat);
   const geprueft = (id) => !s.nurProben || s.nurProben.includes(id);
+  const selbst = R.selbstAendern !== false;
 
   const zugblatt = () => {
     const zug = s.zug;
@@ -87,11 +89,12 @@ export function spielerAnsicht(s, app) {
       zugblatt(),
       h('section', { class: 'blatt charakter' },
         h('header', {}, wappen(ich.id), h('div', {}, h('h2', {}, ich.name), h('p', {}, ich.klasse))),
-        h('div', { class: 'zeile' }, herzen(ich.leben, ich.max), stufen(ich.leben, 'Leben', (menge) => tu({ typ: 'leben', menge }), { max: ich.max })),
-        ich.leben === 0 && h('p', { class: 'warnung' }, 'Du liegst am Boden. Hilft dir jemand auf, stehst du mit 3 Leben wieder auf.'),
-        (s.abladen || ich.beutel > 0) && h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, zeichen('beutel'), 'Beutel bei dir'), stufen(ich.beutel, 'Beutel', (menge) => tu({ typ: 'beutel', menge }))),
+        h('div', { class: 'zeile' }, herzen(ich.leben, ich.max), selbst && stufen(ich.leben, 'Leben', (menge) => tu({ typ: 'leben', menge }), { max: ich.max })),
+        ich.leben === 0 && h('p', { class: 'warnung' }, `Du liegst am Boden. Hilft dir jemand auf, stehst du mit ${R.aufstehen} Leben wieder auf.`),
+        (s.abladen || ich.beutel > 0) && h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, zeichen('beutel'), 'Beutel bei dir'), selbst ? stufen(ich.beutel, 'Beutel', (menge) => tu({ typ: 'beutel', menge })) : h('b', {}, String(ich.beutel))),
         ich.beutel > 0 && s.abladen && s.phase === 'quest' && s.runde <= s.runden && knopf(`${ich.beutel} Beutel ${s.abladen} legen`, () => tu({ typ: 'abladen' }), 'zweit'),
-        h('dl', {}, h('dt', {}, 'Vorteil'), h('dd', {}, ich.vorteil), h('dt', {}, 'Gold'), h('dd', {}, String(ich.gold)))),
+        h('dl', {}, h('dt', {}, 'Vorteil'), h('dd', {}, ich.vorteil), h('dt', {}, 'Gold'), h('dd', {}, String(ich.gold)),
+          ich.loyal != null && [h('dt', {}, 'Loyalität'), h('dd', {}, `${ich.loyal} von 10`)])),
       s.phase === 'lobby' && s.meine.length > 1 && s.meine.filter((m) => m.id !== ich.id).map((m) => knopf(`${m.name} wieder abgeben`, () => tu({ typ: 'figur_abgeben', held: m.id }), 'leise')),
       zweite(),
       h('section', {}, h('h2', {}, 'Die Gruppe'), h('ul', { class: 'gruppe-liste' }, s.helden.filter((x) => x.id !== ich.id).map((x) =>
@@ -138,7 +141,7 @@ export function spielerAnsicht(s, app) {
       ];
     },
     dorf: () => [
-      s.karte && h('div', { class: 'karte', svg: app.karte }),
+      s.karte && spielfeld(s, app.karte),
       s.karte && h('p', { class: 'hinweis' }, s.texte.kartenHinweis),
       s.karte && h('details', { id: 'regeln' }, h('summary', {}, 'Dein Zug kurz erklärt'), h('p', {}, `Du hast ${s.punkte} Aktionspunkte. 1 Punkt kostet jeweils:`),
         h('ul', { class: 'punkte' }, ['ein Feld laufen', 'eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)', 'Beutel an jemanden auf deinem Feld geben', `rasten: ${R.rast} Leben zurück`, 'jemandem am Boden aufhelfen'].map((t) => h('li', {}, t))),

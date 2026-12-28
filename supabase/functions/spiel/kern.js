@@ -1,6 +1,7 @@
 // Nimmt eine Anfrage an, prüft wer fragt, und antwortet nur mit dem, was diese Person sehen darf.
 // "db" ist austauschbar: Supabase im Netz, Arbeitsspeicher beim Testen.
 import { anwenden, beitreten, HELDEN, neueRunde, Regelfehler, sicht } from './logik.js';
+import { heldWerte } from './einstellungen.js';
 import { alleQuests } from './quest.js';
 
 const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // ohne I und O, die sieht man leicht falsch
@@ -82,9 +83,9 @@ export async function bearbeite(db, a, zufall = Math.random) {
     }
     case 'raum_ansehen': {
       const { code, zustand: z } = await hole(db, a.code);
-      const helden = Object.entries(HELDEN).map(([id, h]) => {
+      const helden = Object.keys(HELDEN).map((id) => {
         const da = z.helden.find((x) => x.id === id);
-        return { id, ...h, vergeben: !!da && !da.frei, name: da?.name || null };
+        return { id, ...heldWerte(z, id), vergeben: !!da && !da.frei, name: da?.name || null };
       });
       return { code, phase: z.phase, helden };
     }
@@ -92,6 +93,11 @@ export async function bearbeite(db, a, zufall = Math.random) {
       const token = neuerToken(), tokenHash = await hash(token);
       const raum = await aendere(db, a.code, (r) => ({ zustand: beitreten(r.zustand, { held: a.held, name: a.name, tokenHash }) }));
       return { ...antwort(raum, a.held), token };
+    }
+    // Spielfeld zum Zeigen: nur lesen, der Raumcode genügt.
+    case 'brett': {
+      const raum = await hole(db, a.code);
+      return a.version === raum.version ? { gleich: true, version: raum.version } : antwort(raum, 'brett');
     }
     case 'stand': {
       const raum = await hole(db, a.code);

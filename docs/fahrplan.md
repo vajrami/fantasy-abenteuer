@@ -11,6 +11,8 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Quest 2 in der App, mit Karte von Kesselbach
 - [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
 - [x] Skills für Browsertest (`playwright-cli`) und Datenbank (`supabase`), Spieltest mit mehreren Handys (`tools/spieltest.js`)
+- [x] Gemeinsames Spielfeld (auch für großen Bildschirm): Spielleiter setzt Figuren, Zeichen und Aushang (nach Änderungen am Server die Edge Function neu hochladen)
+- [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
@@ -19,7 +21,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [ ] Testspiel für Quest 2 (Inhalt: Projektdateien `quest-2/inhalt-spielleiter.json`, Zeile `quest-2`)
 
 ## Später
-- [ ] Figuren auf der Karte in der App bewegen (dann kann die App auch prüfen, wer auf demselben Feld steht)
+- [ ] Helden ziehen ihre Figur selbst; Orte als Felder, damit die App prüfen kann, wer auf demselben Feld steht
 
 ## Entscheidungen
 - Mit Spielleiter, 1 bis 5 Helden, jeder am eigenen Handy (28.12.2026)

@@ -32,7 +32,12 @@ const STRICH = {
   dorf: '<path d="M2.5 20.5h19M4 20.3v-8l5-4.5 5 4.5v8M7.8 20.3v-4h2.6v4M14 13l3.5-3 3.5 3v7.3M11.5 5.5V9"/>',
   jetzt: '<path d="M6 3h12M6 21h12M7.5 3c0 5 3 6.5 4.5 9-1.5 2.5-4.5 4-4.5 9M16.5 3c0 5-3 6.5-4.5 9 1.5 2.5 4.5 4 4.5 9M9.5 18.5h5"/>',
   helden: '<circle cx="8.5" cy="8" r="3.6"/><path d="M2.5 20c.3-5 3-7 6-7s5.7 2 6 7M15 5c4-1 5.5 5 1.5 6.5M17 13.5c2.8.5 4.3 2.5 4.5 6"/>',
+  person: '<circle cx="12" cy="7.5" r="4"/><path d="M4.5 20.5c.4-5.5 3.6-8 7.5-8s7.1 2.5 7.5 8c-5 .5-10 .5-15 0z"/>',
+  gegner: '<path d="M5 3.5l14 14M19 3.5l-14 14M3.5 15l5.5 5.5M20.5 15L15 20.5M3.5 20.5l3-3M20.5 20.5l-3-3"/>',
+  ding: '<path d="M4 9.5c2-4 14-4 16 0v10.5c-5 .5-11 .5-16 0zM4 12.5h16M10.5 11v4h3v-4"/>',
+  ziel: '<path d="M6 21.5V3M6 4c5-2 7 2.5 13 .5l-2.5 4 2.5 4c-6 2-8-2.5-13-.5"/>',
   karren: '<path d="M2 7h3l2.5 8.5h11L21 8H6M8 11.5h12"/><circle cx="9.5" cy="18.5" r="2.3"/><circle cx="17" cy="18.5" r="2.3"/>',
+  regler: '<path d="M3 6h9M17 6h4M3 12h4M12 12h9M3 18h11M19 18h2"/><circle cx="14.5" cy="6" r="2.4"/><circle cx="9.5" cy="12" r="2.4"/><circle cx="16.5" cy="18" r="2.4"/>',
   krone: '<path d="M4 18.5L2.8 7.5l5 4L12 4.5l4.2 7 5-4L20 18.5c-5 .6-11 .6-16 0zM4.5 15.5c5 .5 10 .5 15 0"/>',
   glocke: '<path d="M4.5 17.5c2.5-2 2-5 2.5-8C7.6 6 9.5 4.5 12 4.5s4.4 1.5 5 5c.5 3 0 6 2.5 8-5 .5-10 .5-15 0zM12 4.5V2.8M10 20c1 1.5 3 1.5 4 0"/>',
 };
@@ -54,13 +59,13 @@ export const skala = (wert, name) => h('span', { class: 'skala', role: 'img', 'a
   Array.from({ length: R.rufMax }, (_, i) => h('i', { class: i < wert ? 'an' : null })));
 
 const AUGEN = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] };
-export const wuerfel = (augen) => h('span', {
-  class: `w6${augen >= R.erfolgAb ? ' erfolg' : ''}`, role: 'img', 'aria-label': `${augen}${augen >= R.erfolgAb ? ', Erfolg' : ''}`,
+export const wuerfel = (augen, ab = R.erfolgAb) => h('span', {
+  class: `w6${augen >= ab ? ' erfolg' : ''}`, role: 'img', 'aria-label': `${augen}${augen >= ab ? ', Erfolg' : ''}`,
   svg: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 5.5c9-1.5 18-1 27 .5 1.3 9 1.2 18 .3 27-9 1.5-18 1.4-27.3.3C5.6 24 5.7 15 7 5.5z"/>${AUGEN[augen].map(([x, y]) => `<circle cx="${20 + x * 8}" cy="${20 + y * 8}" r="3.3"/>`).join('')}</svg>`,
 });
 // Neue Würfe rollen einmal, beim nächsten Zeichnen liegen sie still.
 let gerollt = 0;
-export const wurfbild = (p) => h('div', { class: `wurf${p.nr > gerollt && (gerollt = p.nr) ? ' frisch' : ''}` }, h('div', { class: 'wurfreihe' }, p.wuerfel.map(wuerfel)),
+export const wurfbild = (p) => h('div', { class: `wurf${p.nr > gerollt && (gerollt = p.nr) ? ' frisch' : ''}` }, h('div', { class: 'wurfreihe' }, p.wuerfel.map((augen) => wuerfel(augen, p.ab))),
   h('strong', {}, erfolgeText(p.erfolge)));
 
 export function zeitleiste(s) {
