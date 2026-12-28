@@ -17,6 +17,9 @@ const NAMEN = ['Ada', 'Bruno', 'Cleo', 'Dorin', 'Edda'];
 fs.mkdirSync(ordner, { recursive: true });
 
 const server = spawn(process.execPath, [path.join(import.meta.dirname, 'server.js')], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] });
+// Gleich zuhören, sonst wird ein früher Absturz des Servers verpasst.
+const bereit = new Promise((gut, schlecht) => { server.stdout.once('data', gut); server.once('exit', () => schlecht(new Error(`Testserver startet nicht. Ist Port ${port} belegt?`))); });
+bereit.catch(() => {});
 const browser = await chromium.launch();
 const fehler = [], geraete = [];
 
@@ -42,7 +45,7 @@ async function handy(name) {
 const schritt = (text) => console.log(`✓ ${text}`);
 
 try {
-  await new Promise((gut, schlecht) => { server.stdout.once('data', gut); server.once('exit', () => schlecht(new Error(`Testserver startet nicht. Ist Port ${port} belegt?`))); });
+  await bereit;
 
   const leiter = await handy('Leiter');
   await leiter.p.goto(seite);
