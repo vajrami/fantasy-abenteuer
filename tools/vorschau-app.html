@@ -18,7 +18,7 @@ import { Netzfehler } from './js/netz.js';
 import { antworte, kennwortHash } from './server/kern.js';
 import { ramSpeicher } from './server/speicher-ram.js';
 const inhalt = await fetch('inhalt.json').then((r) => r.json());
-const karte = await fetch('bilder/unterfurt.svg').then((r) => r.text());
+const ladeKarte = (name) => fetch(`bilder/${name}`).then((r) => r.text());
 const db = ramSpeicher(inhalt, { salz: 'v', hash: await kennwortHash('vorschau', 'v') });
 const sende = async (anfrage) => {
   const { status, daten } = await antworte(db, structuredClone(anfrage));
@@ -45,7 +45,7 @@ function zeige(i) {
   halt();
   const alt = document.getElementById('app'), neu = document.createElement('div');
   neu.id = 'app'; alt.replaceWith(neu);
-  halt = starte(neu, { sende, karte, speicher: handys[i][1], takt: 1000, raumAusLink: sl.code });
+  halt = starte(neu, { sende, ladeKarte, speicher: handys[i][1], takt: 1000, raumAusLink: sl.code });
   [...leiste.children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
 }
 handys.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => zeige(i); leiste.append(b); });

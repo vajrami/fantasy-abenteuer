@@ -9,10 +9,13 @@ spiel/                       die Webseite
   js/ansicht-spieler.js      Handy der Helden
   js/ansicht-leiter.js       Handy des Spielleiters
   js/bauteile.js             Knöpfe, Herzen, Würfel, Symbole
-  js/config.js               Adresse des Servers
+  js/config.js               Adresse des Servers, Name des Spiels
+  css/runde.css              Aussehen (Farben und Schriften ganz oben)
   bilder/unterfurt.svg       Dorfkarte (aus tools/dorf.py)
   laterne.html               alter Prototyp ohne Spielleiter (regeln.js, ansicht.js, daten/)
 supabase/functions/spiel/    der Server (Edge Function "spiel")
+  werte.js                   Zahlen, Namen, Helden, Bezeichnungen
+  quest.js                   Standardwerte einer Quest
   logik.js                   reine Spiellogik, kein Netz
   kern.js                    Anfragen, Kennwort, wer darf was
   index.js                   Verbindung zur Datenbank
@@ -22,13 +25,25 @@ tools/vorschau-app.html      alles auf einem Gerät, ohne Server
 tests/                       node --test
 ```
 
+## Wo ändere ich was?
+| Was | Wo |
+|---|---|
+| Zahlen (Punkte, Würfel, Runden, Ruf), Helden, König | `supabase/functions/spiel/werte.js` |
+| Neuer Held | dazu Symbol in `bauteile.js` und Farbe in `runde.css` |
+| Geschichte, Zähler, Ergebnis einer Quest | Quest-Inhalt, siehe `docs/quests.md` |
+| Farben, Schriften | `spiel/css/runde.css`, ganz oben |
+| Name des Spiels | `spiel/js/config.js` |
+
+Die Handys bekommen die Zahlen und Namen vom Server. Nach Änderungen unter `supabase/` muss die Edge Function neu hochgeladen werden.
+Die Dorfkarte hat eigene Farben in `tools/dorf.py`.
+
 ## Grundsätze
 - Ein Zustandsobjekt (JSON) pro Raum. Jede Aktion: `neuerZustand = anwenden(zustand, rolle, aktion, inhalt)`.
 - Die Regeln laufen nur auf dem Server. Ein Handy bekommt nur, was seine Rolle sehen darf (`sicht`).
 - Die Handys fragen alle 2,5 Sekunden nach. Jeder Raum hat eine Versionsnummer, damit keine Aktion verloren geht.
 
 ## Geheimnisse
-- Texte und Geheimnisse der Quest liegen in der Tabelle `einstellungen` (`inhalt`), nie im Repo. Nur das Handy des Spielleiters bekommt sie.
+- Texte und Geheimnisse der Quests liegen in der Tabelle `einstellungen` (`inhalt`, `quest-2`, …), nie im Repo. Nur das Handy des Spielleiters bekommt sie.
 - Wer eine Runde leiten will, braucht das Kennwort. Gespeichert ist nur ein Hash davon (eine Art Fingerabdruck).
 - Beide Tabellen sind mit Row Level Security ganz gesperrt. Nur die Edge Function kommt heran.
 - Die Datei mit dem Inhalt liegt in den Projektdateien: `quest-1/inhalt-spielleiter.json`. Aufbau: siehe `tests/beispiel-inhalt.json`.

@@ -1,8 +1,9 @@
 // Speicher ohne Datenbank, nur für Tests und die Vorschau.
-export function ramSpeicher(inhalt, kennwort) {
+// "quests" ist eine einzelne Quest oder { inhalt: ..., 'quest-2': ... }
+export function ramSpeicher(quests, kennwort) {
   const raeume = new Map();
   return {
-    inhalt: async () => inhalt,
+    quests: async () => (quests.titel ? { inhalt: quests } : quests),
     kennwort: async () => kennwort,
     raum: async (code) => structuredClone(raeume.get(code)),
     neu: async (raum) => !raeume.has(raum.code) && !!raeume.set(raum.code, structuredClone(raum)),

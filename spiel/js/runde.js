@@ -1,11 +1,12 @@
 // Startseite, Verbindung zum Server und Neuzeichnen. Die Ansichten selbst stehen in ansicht-*.js.
-import { h, knopf, wappen, zeichen } from './bauteile.js';
+import { h, knopf, setzeRegeln, wappen, zeichen } from './bauteile.js';
+import { SPIEL } from './config.js';
 import * as spieler from './ansicht-spieler.js';
 import * as leiter from './ansicht-leiter.js';
 
 const PLATZ = 'koenig-platz';
 
-export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2500, raumAusLink = new URLSearchParams(location.search).get('raum') }) {
+export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt = 2500, raumAusLink = new URLSearchParams(location.search).get('raum') }) {
   const lies = () => { try { return JSON.parse(speicher.getItem(PLATZ)); } catch { return null; } };
   const schreib = (wert) => { try { wert ? speicher.setItem(PLATZ, JSON.stringify(wert)) : speicher.removeItem(PLATZ); } catch { /* privates Fenster: Platz gilt nur bis zum Neuladen */ } };
 
@@ -13,6 +14,14 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
   let start = { seite: 'code', code: raumAusLink || '', name: '', kennwort: '', held: null, raum: null, fehler: '' };
   const neuesMerk = () => ({ tab: null, texte: {}, extra: 0, entwurf: { an: '', art: 'neutral', text: '' }, gelegenheitIn: [], fluesternGesehen: 0 });
   let merk = neuesMerk();
+
+  document.title = SPIEL.name;
+  // Jede Quest hat ihre Karte. Sie wird einmal geladen und gemerkt.
+  const karten = {};
+  function karte(name) {
+    if (!(name in karten)) { karten[name] = ''; ladeKarte(name).then((svg) => { karten[name] = svg; zeichne(); }, () => { delete karten[name]; }); }
+    return karten[name];
+  }
 
   // --- Hinweis unten am Rand ---
   const zettel = h('div', { class: 'zettel', role: 'status', 'aria-live': 'polite' });
@@ -26,6 +35,7 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
     const alt = stand?.sicht;
     stand = { version: antwort.version, sicht: antwort.sicht };
     const neu = stand.sicht;
+    if (alt && alt.questId !== neu.questId) { merk = neuesMerk(); return true; }
     if (alt && alt.ich?.id !== neu.ich?.id) return true;
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
     if (alt && neu.rolle !== 'sl') {
@@ -107,7 +117,7 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
   const formular = (arbeit, ...kinder) => h('form', { class: 'blatt', onsubmit: (e) => { e.preventDefault(); versuche(arbeit); } }, kinder, start.fehler && h('p', { class: 'warnung', role: 'alert' }, start.fehler));
 
   function startseite() {
-    const titel = h('header', { class: 'titel' }, zeichen('krone'), h('h1', {}, 'Im Auftrag des Königs'), h('p', {}, 'Ein Abenteuer für einen Spielleiter und 1 bis 5 Helden'));
+    const titel = h('header', { class: 'titel' }, zeichen('krone'), h('h1', {}, SPIEL.name), h('p', {}, SPIEL.untertitel));
     if (start.seite === 'leiter') {
       return [titel, h('main', {}, formular(async () => {
         const art = start.code.trim() ? 'leitung_uebernehmen' : 'raum_anlegen';
@@ -147,10 +157,11 @@ export function starte(wurzel, { sende, karte, speicher = localStorage, takt = 2
     else if (!stand) wurzel.replaceChildren(h('p', { class: 'lade' }, ohneNetz ? 'Keine Verbindung. Ich versuche es weiter …' : 'Dein Platz wird gesucht …'), knopf('Zur Startseite', () => verlasse(), 'leise'), zettel);
     else {
       const s = stand.sicht, istSL = s.rolle === 'sl', { TABS } = istSL ? leiter : spieler;
+      setzeRegeln(s.regeln);
       merk.tab ||= TABS[0][0];
       if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluesterZahl(s);
       const neu = istSL ? leiter.fluesterZahl(s) - merk.fluesternGesehen : spieler.ungelesen(s);
-      const app = { tu, wechsle, merk, inhalt, karte, code: platz.code, zeichne, kopiereLink };
+      const app = { tu, wechsle, merk, inhalt, karte: karte(s.karte), code: platz.code, zeichne, kopiereLink };
       wurzel.replaceChildren(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),

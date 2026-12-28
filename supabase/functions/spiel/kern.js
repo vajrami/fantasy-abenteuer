@@ -1,6 +1,7 @@
 // Nimmt eine Anfrage an, prüft wer fragt, und antwortet nur mit dem, was diese Person sehen darf.
 // "db" ist austauschbar: Supabase im Netz, Arbeitsspeicher beim Testen.
 import { anwenden, beitreten, HELDEN, neueRunde, Regelfehler, sicht } from './logik.js';
+import { alleQuests } from './quest.js';
 
 const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // ohne I und O, die sieht man leicht falsch
 const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -53,23 +54,31 @@ async function werFragt(raum, token, figur) {
 }
 
 export async function bearbeite(db, a, zufall = Math.random) {
-  const inhalt = await db.inhalt();
-  const antwort = (raum, rolle) => ({ code: raum.code, version: raum.version, sicht: sicht(raum.zustand, rolle, inhalt) });
+  const quests = alleQuests(await db.quests());
+  const erste = Object.values(quests)[0];
+  const questVon = (zustand) => quests[zustand.quest] || erste;
+  // Der Spielleiter bekommt zusätzlich die Liste aller Quests.
+  const antwort = (raum, rolle) => {
+    const s = sicht(raum.zustand, rolle, questVon(raum.zustand));
+    if (rolle === 'sl') s.quests = Object.values(quests).map(({ id, titel }) => ({ id, titel }));
+    return { code: raum.code, version: raum.version, sicht: s };
+  };
+  const mitInhalt = (raum, rolle) => ({ ...antwort(raum, rolle), inhalt: questVon(raum.zustand) });
 
   switch (a?.art) {
     case 'raum_anlegen': {
       await pruefeKennwort(db, a.kennwort);
       const token = neuerToken();
       for (let i = 0; i < 6; i++) {
-        const raum = { code: neuerCode(), version: 1, sl_token_hash: await hash(token), zustand: neueRunde() };
-        if (await db.neu(raum)) return { ...antwort(raum, 'sl'), token, inhalt };
+        const raum = { code: neuerCode(), version: 1, sl_token_hash: await hash(token), zustand: neueRunde(erste.id) };
+        if (await db.neu(raum)) return { ...mitInhalt(raum, 'sl'), token };
       }
       throw new Regelfehler('Das hat nicht geklappt. Bitte versuche es noch einmal.');
     }
     case 'leitung_uebernehmen': {
       await pruefeKennwort(db, a.kennwort);
       const token = neuerToken(), sl_token_hash = await hash(token);
-      return { ...antwort(await aendere(db, a.code, () => ({ sl_token_hash })), 'sl'), token, inhalt };
+      return { ...mitInhalt(await aendere(db, a.code, () => ({ sl_token_hash })), 'sl'), token };
     }
     case 'raum_ansehen': {
       const { code, zustand: z } = await hole(db, a.code);
@@ -87,17 +96,17 @@ export async function bearbeite(db, a, zufall = Math.random) {
     case 'stand': {
       const raum = await hole(db, a.code);
       const rolle = await werFragt(raum, a.token, a.figur);
-      const extra = a.mitInhalt && rolle === 'sl' ? { inhalt } : {};
       if (a.version === raum.version && !a.mitInhalt) return { gleich: true, version: raum.version };
-      return { ...antwort(raum, rolle), ...extra };
+      return a.mitInhalt && rolle === 'sl' ? mitInhalt(raum, rolle) : antwort(raum, rolle);
     }
     case 'aktion': {
       let rolle;
       const raum = await aendere(db, a.code, async (r) => {
         rolle = await werFragt(r, a.token, a.figur);
-        return { zustand: anwenden(r.zustand, rolle, a.aktion, inhalt, zufall) };
+        if (a.aktion?.typ === 'quest_waehlen' && !Object.hasOwn(quests, a.aktion.quest)) throw new Regelfehler('Diese Quest gibt es nicht.');
+        return { zustand: anwenden(r.zustand, rolle, a.aktion, questVon(r.zustand), zufall) };
       });
-      return antwort(raum, rolle);
+      return a.aktion.typ === 'quest_waehlen' ? mitInhalt(raum, rolle) : antwort(raum, rolle);
     }
     default: throw new Regelfehler('Das kenne ich nicht.');
   }

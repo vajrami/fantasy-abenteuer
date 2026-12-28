@@ -1,20 +1,11 @@
 // Regeln der Runde: kein Netz, kein DOM. Der Zustand ist reines JSON.
 // Geschichte und Geheimnisse kommen als "inhalt" aus der Datenbank, nie aus dem Repo.
 
+import { ARTEN, FERTIGKEITEN, HELDEN, REGELN, ZAHLEN } from './werte.js';
+
+export { HELDEN };
 export class Regelfehler extends Error {}
 const fehler = (text) => { throw new Regelfehler(text); };
-
-export const HELDEN = {
-  krieger: { klasse: 'Krieger', leben: 10, kampf: 3, reden: 2, drohen: 4, wahrnehmung: 1, vorteil: 'Zieht Angriffe auf seinem Feld auf sich.' },
-  magierin: { klasse: 'Magierin', leben: 6, kampf: 3, reden: 2, drohen: 4, wahrnehmung: 2, vorteil: 'Greift auch ein Nachbarfeld an.' },
-  schurke: { klasse: 'Schurke', leben: 7, kampf: 2, reden: 2, drohen: 3, wahrnehmung: 3, vorteil: '1 Schritt pro Zug ist gratis.' },
-  heiler: { klasse: 'Heiler', leben: 8, kampf: 2, reden: 3, drohen: 3, wahrnehmung: 2, vorteil: 'Heilt 3 Leben für 1 Aktionspunkt.' },
-  waldlaeufer: { klasse: 'Waldläufer', leben: 8, kampf: 2, reden: 2, drohen: 3, wahrnehmung: 3, vorteil: 'Kennt das Wetter schon vorher.' },
-};
-export const FERTIGKEITEN = { reden: 'Reden', drohen: 'Drohen', wahrnehmung: 'Wahrnehmung', kampf: 'Kampf' };
-const ARTEN = ['geheim', 'teilen', 'neutral'];
-const RUNDEN = { 2: 7, 3: 6, 4: 5, 5: 5 };
-export const PUNKTE = 3; // Aktionspunkte pro Zug
 
 const grenze = (zahl, min, max) => Math.min(max, Math.max(min, zahl));
 const ganz = (wert) => (Number.isInteger(wert) && Math.abs(wert) <= 20 ? wert : fehler('Das ist keine gültige Zahl.'));
@@ -25,9 +16,26 @@ const text = (wert, laenge) => {
 };
 const w6 = (zufall) => Math.floor(zufall() * 6) + 1;
 
-export function neueRunde() {
+export function zaehlerZiel(z, zaehler) {
+  const f = Math.min(5, figuren(z));
+  if (zaehler.ziel === 'figuren') return f;
+  return Array.isArray(zaehler.ziel) ? zaehler.ziel[f - 2] : zaehler.ziel;
+}
+const stand = (z, inhalt, id) => z.zaehler[id] ?? inhalt.zaehler[id].start ?? 0;
+const zaehlerMax = (z, c) => c.max ?? zaehlerZiel(z, c);
+
+// Wie weit die Loyalität in dieser Quest gehen darf.
+function loyalGrenzen(inhalt, h) {
+  const { loyalJeQuest: je, loyal } = inhalt.grenzen;
+  if (!je) return loyal || [0, ZAHLEN.loyalMax];
+  const start = h.loyalStart ?? ZAHLEN.loyalStart;
+  return [Math.max(0, start - je), Math.min(ZAHLEN.loyalMax, start + je)];
+}
+
+export function neueRunde(quest = 'inhalt') {
   return {
-    phase: 'lobby', runde: 0, runden: 0, ruf: 3, karren: 0, helden: [], nachrichten: [], proben: [],
+    quest,
+    phase: 'lobby', runde: 0, runden: 0, ruf: ZAHLEN.rufStart, chronik: [], helden: [], nachrichten: [], proben: [],
     gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, protokoll: [], nr: 0,
   };
 }
@@ -51,7 +59,7 @@ export function beitreten(alt, { held: id, name, tokenHash }) {
   }
   if (z.phase === 'ende') fehler('Diese Quest ist schon vorbei.');
   const { leben } = HELDEN[id];
-  z.helden.push({ id, name: spieler, tokenHash, frei: false, leben, max: leben, beutel: 0, gold: 0, loyal: 5 });
+  z.helden.push({ id, name: spieler, tokenHash, frei: false, leben, max: leben, beutel: 0, gold: 0, loyal: ZAHLEN.loyalStart, loyalStart: ZAHLEN.loyalStart });
   merke(z, `${spieler} ist dabei: ${HELDEN[id].klasse}.`);
   return z;
 }
@@ -60,7 +68,7 @@ export function beitreten(alt, { held: id, name, tokenHash }) {
 const zugZeit = (z) => z.phase === 'quest' && z.runde >= 1 && z.runde <= z.runden;
 // Der Zug eines Helden. In einer neuen Runde sind alle Punkte wieder da.
 const zugVon = (z, h) => (h.zug?.runde === z.runde ? h.zug
-  : { runde: z.runde, punkte: PUNKTE, probe: false, gratis: h.id === 'schurke' ? 1 : 0, zurueck: [] });
+  : { runde: z.runde, punkte: ZAHLEN.punkte, probe: false, gratis: HELDEN[h.id].gratisSchritte || 0, zurueck: [] });
 const eigene = (z, h) => (h.tokenHash ? z.helden.filter((x) => x.tokenHash === h.tokenHash) : [h]);
 // Eine zweite Figur gibt es nur, wenn kein anderer Mensch in der Runde ist.
 const darfZweite = (z, h) => z.phase !== 'ende' && eigene(z, h).length === 1
@@ -68,53 +76,45 @@ const darfZweite = (z, h) => z.phase !== 'ende' && eigene(z, h).length === 1
 
 export function wuerfelzahl(z, id, fertigkeit) {
   let n = HELDEN[id][fertigkeit];
-  if (fertigkeit === 'reden') n += z.ruf >= 5 ? 1 : z.ruf <= 1 ? -1 : 0;
+  if (fertigkeit === 'reden') n += z.ruf >= ZAHLEN.rufStark ? 1 : z.ruf <= ZAHLEN.rufSchwach ? -1 : 0;
   return Math.max(1, n);
 }
 
-const loyalGrenzen = (inhalt) => inhalt.grenzen?.loyal || [0, 10];
-
 // Wendet Folgen an und gibt zurück, was sich wirklich geändert hat (fürs Zurücknehmen).
+// Eine Folge kann ruf, loyal, beutel, leben und jeden Zähler der Quest ändern.
 function wirke(z, folge = {}, id, inhalt) {
   const echt = {};
-  const aendere = (ziel, feld, menge, min, max) => {
-    if (!menge) return;
-    const neu = grenze(ziel[feld] + menge, min, max);
-    if (neu !== ziel[feld]) echt[feld] = neu - ziel[feld];
-    ziel[feld] = neu;
-  };
-  aendere(z, 'ruf', folge.ruf, 0, 10);
-  aendere(z, 'karren', folge.karren, 0, 99);
-  if (id) {
-    const h = held(z, id);
-    aendere(h, 'loyal', folge.loyal, ...loyalGrenzen(inhalt));
-    aendere(h, 'beutel', folge.beutel, 0, 99);
-    aendere(h, 'leben', folge.leben, 0, h.max);
+  const h = id ? held(z, id) : null;
+  for (const [feld, menge] of Object.entries(folge)) {
+    if (!menge) continue;
+    let alt, min = 0, max;
+    if (feld === 'ruf') [alt, max] = [z.ruf, ZAHLEN.rufMax];
+    else if (Object.hasOwn(inhalt.zaehler, feld)) [alt, max] = [stand(z, inhalt, feld), zaehlerMax(z, inhalt.zaehler[feld])];
+    else if (h && feld === 'loyal') [alt, [min, max]] = [h.loyal, loyalGrenzen(inhalt, h)];
+    else if (h && (feld === 'beutel' || feld === 'leben')) [alt, max] = [h[feld], feld === 'leben' ? h.max : 99];
+    else continue;
+    const neu = grenze(alt + menge, min, max);
+    if (neu === alt) continue;
+    echt[feld] = neu - alt;
+    if (feld === 'ruf') z.ruf = neu;
+    else if (Object.hasOwn(inhalt.zaehler, feld)) z.zaehler[feld] = neu;
+    else h[feld] = neu;
   }
   return echt;
 }
-function nimmZurueck(z, echt, id) {
-  const h = id && z.helden.find((x) => x.id === id);
-  for (const [feld, menge] of Object.entries(echt)) {
-    const ziel = feld === 'ruf' || feld === 'karren' ? z : h;
-    if (ziel) ziel[feld] = grenze(ziel[feld] - menge, 0, feld === 'leben' ? h.max : feld === 'ruf' || feld === 'loyal' ? 10 : 99);
-  }
+function nimmZurueck(z, echt, id, inhalt) {
+  const zurueck = Object.fromEntries(Object.entries(echt).map(([feld, menge]) => [feld, -menge]));
+  wirke(z, zurueck, z.helden.some((x) => x.id === id) ? id : null, inhalt);
 }
 
 function wirf(z, zufall, id, fertigkeit, extra) {
   const anzahl = grenze(wuerfelzahl(z, id, fertigkeit) + extra, 1, 10);
   const wuerfel = Array.from({ length: anzahl }, () => w6(zufall));
-  const erfolge = wuerfel.filter((w) => w >= 4).length;
+  const erfolge = wuerfel.filter((w) => w >= ZAHLEN.erfolgAb).length;
   z.proben.push({ nr: ++z.nr, held: id, fertigkeit, wuerfel, erfolge, runde: z.runde });
   z.proben = z.proben.slice(-12);
   merke(z, `${held(z, id).name}: ${FERTIGKEITEN[fertigkeit]}, ${erfolge} ${erfolge === 1 ? 'Erfolg' : 'Erfolge'}.`);
   return erfolge;
-}
-
-export function zaehlerZiel(z, zaehler) {
-  const f = Math.min(5, figuren(z));
-  if (zaehler.ziel === 'figuren') return f;
-  return Array.isArray(zaehler.ziel) ? zaehler.ziel[f - 2] : zaehler.ziel;
 }
 
 const SPIELER = {
@@ -130,7 +130,9 @@ const SPIELER = {
       h.zug = { ...zug, punkte: zug.punkte - 1, probe: true };
     }
     wirf(z, zufall, id, a.fertigkeit, grenze(ganz(a.extra ?? 0), -3, 4));
-    if (a.fertigkeit === 'drohen' && z.ruf > 0) { z.ruf--; merke(z, 'Drohen kostet 1 Ruf.'); }
+    if (a.fertigkeit !== 'drohen') return;
+    if (wirke(z, { ruf: -ZAHLEN.drohenRuf }, null, inhalt).ruf) merke(z, `Drohen kostet ${ZAHLEN.drohenRuf} Ruf.`);
+    wirke(z, inhalt.beiDrohen, null, inhalt);
   },
   // Alles, was Aktionspunkte kostet, außer Würfeln.
   zug(z, id, a) {
@@ -145,18 +147,19 @@ const SPIELER = {
     const anderer = () => (a.ziel === id ? fehler('Das geht nicht bei dir selbst.') : held(z, a.ziel));
     if (a.tat === 'rasten') {
       if (h.leben === h.max) fehler('Du hast schon volles Leben.');
-      aendere(h, 'leben', Math.min(2, h.max - h.leben));
+      aendere(h, 'leben', Math.min(ZAHLEN.rast, h.max - h.leben));
       merke(z, `${h.name} rastet.`);
     } else if (a.tat === 'aufhelfen') {
       const x = anderer();
       if (x.leben > 0) fehler(`${x.name} steht schon.`);
-      aendere(x, 'leben', Math.min(3, x.max));
+      aendere(x, 'leben', Math.min(ZAHLEN.aufstehen, x.max));
       merke(z, `${h.name} hilft ${x.name} auf.`);
     } else if (a.tat === 'heilen') {
-      if (id !== 'heiler') fehler('Heilen kann nur der Heiler.');
+      const { heilt } = HELDEN[id];
+      if (!heilt) fehler('Heilen kann nur der Heiler.');
       const x = held(z, a.ziel);
       if (x.leben === x.max) fehler(`${x.name} hat schon volles Leben.`);
-      aendere(x, 'leben', Math.min(3, x.max - x.leben));
+      aendere(x, 'leben', Math.min(heilt, x.max - x.leben));
       merke(z, `${h.name} heilt ${x.name}.`);
     } else if (a.tat === 'geben') {
       const x = anderer(), menge = ganz(a.menge);
@@ -179,7 +182,7 @@ const SPIELER = {
       if (feld === 'beutel' && x.beutel < menge) fehler(`${x.name} hat die Beutel nicht mehr.`);
       x[feld] = grenze(x[feld] - menge, 0, feld === 'leben' ? x.max : 99);
     }
-    if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(PUNKTE, zug.punkte + 1);
+    if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(ZAHLEN.punkte, zug.punkte + 1);
     h.zug = zug;
   },
   zweite_figur(z, id, a) {
@@ -198,7 +201,7 @@ const SPIELER = {
   gelegenheit(z, id, a, inhalt, zufall) {
     const g = z.gelegenheit;
     if (g?.held !== id || g.status !== 'wartet') fehler('Gerade gibt es keine Gelegenheit für dich.');
-    if (wirf(z, zufall, id, 'wahrnehmung', 0) > 0) { g.status = 'erfolg'; g.wurf = w6(zufall); }
+    if (wirf(z, zufall, id, 'wahrnehmung', 0) > 0 && inhalt.gelegenheiten.length) { g.status = 'erfolg'; g.wurf = Math.floor(zufall() * inhalt.gelegenheiten.length) + 1; }
     else g.status = 'nichts';
   },
   gelesen(z, id, a) {
@@ -217,12 +220,13 @@ const SPIELER = {
     h.beutel = grenze(h.beutel + ganz(a.menge), 0, 99);
     merke(z, `${h.name} trägt jetzt ${h.beutel} Beutel.`);
   },
-  abladen(z, id) {
+  abladen(z, id, a, inhalt) {
     const h = held(z, id);
-    if (z.phase !== 'quest' || z.runde > z.runden) fehler('Die Glocke hat geläutet. Jetzt zählt nur noch, was im Karren liegt.');
+    const [ziel, c] = Object.entries(inhalt.zaehler).find(([, x]) => x.abladen) || fehler('Hier gibt es nichts abzuladen.');
+    if (z.phase !== 'quest' || z.runde > z.runden) fehler(inhalt.texte.zuSpaet);
     if (!h.beutel) fehler('Du trägst keinen Beutel.');
-    merke(z, `${h.name} legt ${h.beutel} Beutel in den Karren.`);
-    z.karren += h.beutel; h.beutel = 0;
+    merke(z, `${h.name} legt ${h.beutel} Beutel ${c.abladen}.`);
+    wirke(z, { [ziel]: h.beutel }, null, inhalt); h.beutel = 0;
   },
   fluestern(z, id, a) {
     neueNachricht(z, { von: id, an: 'sl', art: 'geheim', text: text(a.text, 300) });
@@ -235,40 +239,41 @@ function neueNachricht(z, n) {
 }
 
 const LEITER = {
-  starten(z) {
+  starten(z, a, inhalt) {
     if (z.phase !== 'lobby') fehler('Die Quest läuft schon.');
     if (!z.helden.length) fehler('Es ist noch kein Held dabei.');
-    z.phase = 'quest'; z.runde = 0; z.runden = RUNDEN[Math.min(5, figuren(z))];
+    z.phase = 'quest'; z.runde = 0; z.runden = (inhalt.runden || ZAHLEN.runden)[Math.min(5, figuren(z))];
+    z.helden.forEach((h) => { h.loyalStart = h.loyal; });
     merke(z, 'Die Quest beginnt.');
   },
-  runde(z, a) {
+  runde(z, a, inhalt) {
     if (z.phase !== 'quest') fehler('Gerade läuft keine Quest.');
     z.runde = grenze(z.runde + (a.zurueck ? -1 : 1), 0, z.runden + 1);
-    merke(z, z.runde > z.runden ? 'Die Abendglocke läutet.' : z.runde ? `Runde ${z.runde} beginnt.` : 'Zurück beim Auftrag.');
+    merke(z, z.runde > z.runden ? inhalt.texte.schluss : z.runde ? `Runde ${z.runde} beginnt.` : 'Zurück beim Auftrag.');
   },
   wert(z, a, inhalt) {
     const h = held(z, a.held), menge = ganz(a.menge);
     if (a.feld === 'punkte') {
       if (!zugZeit(z)) fehler('Aktionspunkte gibt es erst in den Runden.');
-      const zug = zugVon(z, h), punkte = grenze(zug.punkte + menge, 0, PUNKTE);
+      const zug = zugVon(z, h), punkte = grenze(zug.punkte + menge, 0, ZAHLEN.punkte);
       h.zug = { ...zug, punkte, probe: menge > 0 ? false : zug.probe, zurueck: [] };
       return;
     }
-    const [min, max] = { leben: [0, h.max], beutel: [0, 99], gold: [0, 99], loyal: loyalGrenzen(inhalt) }[a.feld] || fehler('Diesen Wert gibt es nicht.');
+    const [min, max] = { leben: [0, h.max], beutel: [0, 99], gold: [0, 99], loyal: loyalGrenzen(inhalt, h) }[a.feld] || fehler('Diesen Wert gibt es nicht.');
     h[a.feld] = grenze(h[a.feld] + menge, min, max);
     if (a.feld !== 'loyal') merke(z, `${h.name}: ${{ leben: 'Leben', beutel: 'Beutel', gold: 'Gold' }[a.feld]} ${h[a.feld]}.`);
   },
-  gruppe(z, a) {
-    if (a.feld !== 'ruf' && a.feld !== 'karren') fehler('Diesen Wert gibt es nicht.');
-    z[a.feld] = grenze(z[a.feld] + ganz(a.menge), 0, a.feld === 'ruf' ? 10 : 99);
-    merke(z, a.feld === 'ruf' ? `Ruf ist jetzt ${z.ruf}.` : `Im Karren liegen ${z.karren} Beutel.`);
+  ruf(z, a) {
+    z.ruf = grenze(z.ruf + ganz(a.menge), 0, ZAHLEN.rufMax);
+    merke(z, `Ruf ist jetzt ${z.ruf}.`);
   },
   zaehler(z, a, inhalt) {
     const c = (Object.hasOwn(inhalt.zaehler, a.id) && inhalt.zaehler[a.id]) || fehler('Diesen Zähler gibt es nicht.');
-    z.zaehler[a.id] = grenze((z.zaehler[a.id] || 0) + ganz(a.menge), 0, zaehlerZiel(z, c));
+    z.zaehler[a.id] = grenze(stand(z, inhalt, a.id) + ganz(a.menge), 0, zaehlerMax(z, c));
+    if (c.offen) merke(z, `${c.text}: ${z.zaehler[a.id]}.`);
   },
   nachricht(z, a, inhalt) {
-    if (!ARTEN.includes(a.art)) fehler('Bitte wähle eine Art: Geheim, Teilen oder Neutral.');
+    if (!Object.hasOwn(ARTEN, a.art)) fehler('Bitte wähle eine Art: Geheim, Teilen oder Neutral.');
     const an = a.an || null;
     if (an) held(z, an);
     neueNachricht(z, { von: 'sl', an, art: a.art, text: text(a.text, 600) });
@@ -298,11 +303,11 @@ const LEITER = {
     z.erledigt.push({ id: a.id, held: wer, runde: z.runde, echt: wirke(z, e.folge, wer, inhalt) });
     merke(z, `${wer ? held(z, wer).name + ': ' : ''}${e.text}`, true);
   },
-  entscheidung_zurueck(z, a) {
+  entscheidung_zurueck(z, a, inhalt) {
     const i = z.erledigt.findIndex((x) => x.id === a.id && x.held === (a.held || null));
     if (i < 0) fehler('Das war noch nicht entschieden.');
     const [x] = z.erledigt.splice(i, 1);
-    nimmZurueck(z, x.echt, x.held);
+    nimmZurueck(z, x.echt, x.held, inhalt);
   },
   platz_freigeben(z, a) {
     const h = held(z, a.held);
@@ -310,19 +315,36 @@ const LEITER = {
     else Object.assign(h, { frei: true, tokenHash: null });
     merke(z, `Der Platz von ${h.name} ist frei.`);
   },
+  // Ergebnis entweder nach einem Zähler ("ab") oder vom Spielleiter gewählt ("id").
   beenden(z, a, inhalt) {
     if (z.phase !== 'quest') fehler('Gerade läuft keine Quest.');
-    const stufe = [...inhalt.ergebnis].sort((x, y) => y.ab - x.ab).find((x) => z.karren >= x.ab);
+    const c = inhalt.ergebnisZaehler && inhalt.zaehler[inhalt.ergebnisZaehler];
+    const wert = c ? stand(z, inhalt, inhalt.ergebnisZaehler) : 0;
+    const stufe = (c ? [...inhalt.ergebnis].sort((x, y) => y.ab - x.ab).find((x) => wert >= x.ab) : inhalt.ergebnis.find((x) => x.id === a.wahl))
+      || fehler('Bitte wähle, wie die Quest ausgegangen ist.');
     z.helden.forEach((h) => { h.gold += stufe.gold; });
     z.ergebnis = { gold: stufe.gold, text: stufe.text, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
     z.phase = 'ende'; z.gelegenheit = null;
-    merke(z, `Die Quest ist vorbei. Im Karren: ${z.karren} Beutel.`);
+    merke(z, `Die Quest ist vorbei.${c ? ` ${c.text}: ${wert}.` : ''}`);
   },
-  wieder_oeffnen(z) {
+  wieder_oeffnen(z, a, inhalt) {
     if (z.phase !== 'ende') fehler('Die Quest ist noch nicht vorbei.');
     z.helden.forEach((h) => { h.gold = Math.max(0, h.gold - z.ergebnis.gold); });
-    nimmZurueck(z, z.ergebnis.echt, null);
+    nimmZurueck(z, z.ergebnis.echt, null, inhalt);
     z.phase = 'quest'; z.ergebnis = null;
+  },
+  // Andere oder nächste Quest. Ruf, Gold und Loyalität bleiben, alles andere beginnt neu.
+  // Ob es die Quest gibt, hat der Server schon geprüft.
+  quest_waehlen(z, a, inhalt) {
+    if (z.phase === 'quest') fehler('Erst die laufende Quest beenden.');
+    if (z.phase === 'ende') {
+      (z.chronik ||= []).push({
+        titel: inhalt.titel,
+        entscheidungen: z.erledigt.map((x) => `${x.held ? `${z.helden.find((h) => h.id === x.held)?.name || '?'}: ` : ''}${inhalt.entscheidungen[x.id].text}`),
+      });
+    }
+    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null });
+    z.helden.forEach((h) => { Object.assign(h, { leben: h.max, beutel: 0, loyalStart: h.loyal }); delete h.zug; });
   },
 };
 
@@ -338,10 +360,14 @@ export function anwenden(alt, rolle, aktion, inhalt, zufall = Math.random) {
 
 // Nur was diese Person sehen darf. Loyalität und Entscheidungen sieht nur der Spielleiter.
 export function sicht(z, rolle, inhalt) {
-  const marken = (inhalt.marken || []).map((m) => (m === 'letzte' ? z.runden : m));
+  const marken = inhalt.marken.map((m) => (m === 'letzte' ? z.runden : m));
+  const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
+  const abladen = Object.values(inhalt.zaehler).find((c) => c.abladen)?.abladen || null;
   const kopf = {
-    quest: inhalt.titel, zielBeutel: inhalt.zielBeutel, marken, phase: z.phase, runde: z.runde, runden: z.runden,
-    ruf: z.ruf, karren: z.karren, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
+    regeln: REGELN, questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
+    offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen).map(zaehler),
+    marken, phase: z.phase, runde: z.runde, runden: z.runden,
+    ruf: z.ruf, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
   };
   const offen = (h) => {
     const { id, name, frei, leben, max, beutel, gold } = h;
@@ -349,13 +375,15 @@ export function sicht(z, rolle, inhalt) {
   };
   const mitWuerfeln = (h) => ({
     ...offen(h), vorteil: HELDEN[h.id].vorteil,
+    heilt: HELDEN[h.id].heilt || 0,
     wuerfel: Object.fromEntries(Object.keys(FERTIGKEITEN).map((f) => [f, wuerfelzahl(z, h.id, f)])),
   });
   if (rolle === 'sl') {
     return {
-      ...kopf, rolle, helden: z.helden.map((h) => ({ ...mitWuerfeln(h), loyal: h.loyal })), nachrichten: z.nachrichten,
+      ...kopf, rolle, helden: z.helden.map((h) => ({ ...mitWuerfeln(h), loyal: h.loyal, loyalGrenzen: loyalGrenzen(inhalt, h) })), nachrichten: z.nachrichten,
+      chronik: z.chronik || [],
       gelegenheit: z.gelegenheit, erledigt: z.erledigt.map(({ id, held: wer, runde }) => ({ id, held: wer, runde })),
-      zaehler: Object.fromEntries(Object.entries(inhalt.zaehler).map(([id, c]) => [id, { stand: z.zaehler[id] || 0, ziel: zaehlerZiel(z, c) }])),
+      zaehler: Object.fromEntries(Object.entries(inhalt.zaehler).map((e) => [e[0], zaehler(e)])),
       gesendet: z.gesendet, protokoll: z.protokoll,
     };
   }

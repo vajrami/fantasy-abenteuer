@@ -1,4 +1,4 @@
-// Testserver ohne Datenbank: node tools/server.js [inhalt.json] [kennwort]
+// Testserver ohne Datenbank: node tools/server.js [quest1.json quest2.json ...] [kennwort]
 // Danach http://localhost:8080 öffnen. Alle Räume sind nach dem Beenden weg.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -7,8 +7,12 @@ import { antworte, kennwortHash } from '../supabase/functions/spiel/kern.js';
 import { ramSpeicher } from './speicher-ram.js';
 
 const wurzel = path.resolve(import.meta.dirname, '../spiel');
-const [datei = path.resolve(import.meta.dirname, '../tests/beispiel-inhalt.json'), kennwort = 'test'] = process.argv.slice(2);
-const db = ramSpeicher(JSON.parse(fs.readFileSync(datei)), { salz: 'lokal', hash: await kennwortHash(kennwort, 'lokal') });
+const argumente = process.argv.slice(2);
+const dateien = argumente.filter((x) => x.endsWith('.json'));
+const kennwort = argumente.find((x) => !x.endsWith('.json')) || 'test';
+if (!dateien.length) dateien.push(...['beispiel-inhalt', 'beispiel-quest-2'].map((n) => path.resolve(import.meta.dirname, `../tests/${n}.json`)));
+const quests = Object.fromEntries(dateien.map((d, i) => [i ? `quest-${i + 1}` : 'inhalt', JSON.parse(fs.readFileSync(d))]));
+const db = ramSpeicher(quests, { salz: 'lokal', hash: await kennwortHash(kennwort, 'lokal') });
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 http.createServer(async (frage, antwort) => {
