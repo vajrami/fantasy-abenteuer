@@ -7,7 +7,7 @@ Die Datei enthält Geheimnisse und gehört **nie ins Repo**.
 1. Datei nach dem Muster unten schreiben. Vorlagen mit erfundenem Inhalt: `tests/beispiel-inhalt.json` (Sammelquest) und `tests/beispiel-quest-2.json` (eigene Zähler, gewählter Ausgang).
 2. Lokal prüfen: `node tools/server.js quest1.json quest2.json meinkennwort`.
 3. Als Zeile in die Supabase-Tabelle `einstellungen` legen: `name` = `quest-2`, `wert` = der Inhalt. Die erste Quest heißt aus alter Gewohnheit `inhalt`. Der Server merkt das nach höchstens einer Minute.
-4. Eigene Dorfkarte: SVG nach `spiel/bilder/` (Vorbild: `tools/dorf.py`) und bei `karte` eintragen. Eine Karte zeigt nichts Geheimes.
+4. Eigene Dorfkarte: SVG nach `spiel/bilder/` (Vorbild: `tools/kesselbach.py`, Zeichen-Helfer in `tools/stift.py`) und bei `karte` eintragen. Eine Karte zeigt nichts Geheimes.
 
 Der Spielleiter wählt die Quest vor dem Start und nach dem Ende. Ruf, Gold und Loyalität gehen mit, Leben ist wieder voll.
 
@@ -29,7 +29,28 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `entscheidungen` | Kennung → `text`, `hinweis`, `folge`, `statt` (schließt sich gegenseitig aus), `jeHeld`, `gruppe` |
 | `nachrichten` | `id`, `an` (Held oder leer), `art` (`geheim`, `teilen`, `neutral`), `text`, `folge` |
 | `gelegenheiten` | wie Nachrichten ohne `an`; die App würfelt eine aus |
-| `abschnitte` | `id`, `titel`, `wann` (Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit` |
-| `texte` | `vorher`, `ankunft`, `schlussKnopf`, `schluss`, `vorbei`, `zuSpaet`, `sagt`, `kartenHinweis` |
+| `abschnitte` | `id`, `titel`, `wann` (Runde, `"letzte"` für die letzte Runde, `"jede"` für jede Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit`, `tabelle`, `feld`, `zweig`, `vorWahl`, `betroffen` |
+| `texte` | `vorher`, `ankunft`, `schlussKnopf`, `schluss`, `vorbei`, `zuSpaet`, `sagt`, `kartenHinweis`, `helfer`, `vorzeitig` (Knopf "direkt zum Schluss") |
+| `punkte` | Aktionspunkte pro Zug, wenn die Quest davon abweicht |
+| `taten`, `proben` | Nur diese Taten (`schritt`, `rasten`, `aufhelfen`, `heilen`, `geben`, `anderes`) oder Proben erlauben |
+| `wahl` | Geheime Wahl am Handy, siehe unten |
+
+`"karte": ""` heißt: keine Karte.
+Eine Nachricht mit `jeHeld: true` wird jedem Helden angeboten, dessen Loyalität zu `loyalAb` und `loyalBis` passt.
+Eine `tabelle` (`knopf`, `eintraege`) würfelt dem Spielleiter einen Eintrag aus.
+
+## Geheime Wahl
+Jeder Held wählt auf seinem Handy `a` oder `b`. Der Spielleiter deckt alle gleichzeitig auf. Daraus folgt der Zweig: `a` (alle a), `b` (alle b) oder `gemischt`.
+
+| Feld in `wahl` | Bedeutung |
+|---|---|
+| `frage`, `optionen` | Text und die zwei Antworten `{ "a": "…", "b": "…" }` |
+| `leer` | Zählt für alle, die nichts wählen |
+| `zwang` | `{ "option", "loyalAb", "text" }`: Ab dieser Loyalität zählt immer diese Antwort |
+| `betroffen` | `{ "loyalBis", "sonst" }`: Um eine Figur geht es besonders. Die App schlägt den Helden mit der niedrigsten Loyalität vor, sonst `sonst` |
+| `betroffenOptionen` | Eigene Antworten für diese Figur |
+| `zweige` | Je Zweig `name`, `runden`, `rolle` (`{ "a": "…", "b": "…" }`, sieht der Spieler) |
+
+Abschnitte: `"feld": "betroffen"` und `"feld": "wahl"` zeigen die Knöpfe dafür. `zweig` zeigt den Abschnitt nur in diesem Zweig, `vorWahl` nur bis zum Aufdecken, `betroffen` (`"held"` oder `"keiner"`) je nach Figur. `{betroffen}` im Text wird durch ihren Namen ersetzt. Ein `ergebnis` und ein Zähler können auch einen `zweig` haben. Ein Zähler mit `startNachWahl` (`{ "option": "b", "werte": [..] }`) beginnt je nach Zahl der Helden mit dieser Wahl.
 
 Eine `folge` kann `ruf`, `loyal`, `leben`, `beutel` und jeden Zähler ändern.

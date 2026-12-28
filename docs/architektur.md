@@ -11,7 +11,7 @@ spiel/                       die Webseite
   js/bauteile.js             Knöpfe, Herzen, Würfel, Symbole
   js/config.js               Adresse des Servers, Name des Spiels
   css/runde.css              Aussehen (Farben und Schriften ganz oben)
-  bilder/unterfurt.svg       Dorfkarte (aus tools/dorf.py)
+  bilder/*.svg               Dorfkarten (aus tools/dorf.py, tools/kesselbach.py, tools/muehle.py)
   laterne.html               alter Prototyp ohne Spielleiter (regeln.js, ansicht.js, daten/)
 supabase/functions/spiel/    der Server (Edge Function "spiel")
   werte.js                   Zahlen, Namen, Helden, Bezeichnungen
@@ -35,7 +35,7 @@ tests/                       node --test
 | Name des Spiels | `spiel/js/config.js` |
 
 Die Handys bekommen die Zahlen und Namen vom Server. Nach Änderungen unter `supabase/` muss die Edge Function neu hochgeladen werden.
-Die Dorfkarte hat eigene Farben in `tools/dorf.py`.
+Farben, Wege und Häuser der Dorfkarten stehen in `tools/stift.py`.
 
 ## Grundsätze
 - Ein Zustandsobjekt (JSON) pro Raum. Jede Aktion: `neuerZustand = anwenden(zustand, rolle, aktion, inhalt)`.

@@ -127,7 +127,7 @@ export function leiterAnsicht(s, app) {
       }
       const wann = s.phase === 'ende' ? 'ende' : s.runde > s.runden ? 'glocke' : s.runde;
       const inRunde = s.phase === 'quest' && s.runde > 0 && s.runde <= s.runden;
-      const dran = inhalt.abschnitte.filter((a) => (a.wann === wann || (a.wann === 'jede' && inRunde)) && passt(a));
+      const dran = inhalt.abschnitte.filter((a) => (a.wann === wann || (a.wann === 'letzte' && wann === s.runden) || (a.wann === 'jede' && inRunde)) && passt(a));
       const vorDerWahl = wahl && !zweig;
       const letzte = s.proben.at(-1);
       return [
