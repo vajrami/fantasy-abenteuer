@@ -17,6 +17,7 @@ export const ZAHLEN = {
   loyalStart: 5,
   loyalMax: 10,
   helferMax: 2, // höchstens so viele Würfel durch Helden auf dem Feld
+  brettZeichen: 30, // so viele Zeichen passen auf das Spielfeld
   // Runden je nach Zahl der Figuren. Wer allein ist, zählt wie zwei.
   runden: { 2: 7, 3: 6, 4: 5, 5: 5 },
 };
@@ -31,6 +32,8 @@ export const HELDEN = {
   waldlaeufer: { klasse: 'Waldläufer', leben: 8, kampf: 2, reden: 2, drohen: 3, wahrnehmung: 3, vorteil: 'Kennt das Wetter schon vorher.' },
 };
 
+// Zeichen, die der Spielleiter auf das Spielfeld setzen kann
+export const BRETTZEICHEN = { gegner: 'Gegner', person: 'Person', ding: 'Sache', ziel: 'Ziel' };
 export const FERTIGKEITEN = { reden: 'Reden', drohen: 'Drohen', wahrnehmung: 'Wahrnehmung', kampf: 'Kampf' };
 export const ARTEN = {
   geheim: ['Geheim', 'Behalte das für dich.'],
@@ -41,4 +44,4 @@ export const TATEN = { schritt: 'Schritt', rasten: 'Rasten', aufhelfen: 'Aufhelf
 
 // Die Handys der Helden bekommen nichts über die Loyalität.
 const { loyalStart, loyalMax, ...offen } = ZAHLEN;
-export const REGELN = { ...offen, ...NAMEN, fertigkeiten: FERTIGKEITEN, arten: ARTEN, taten: TATEN };
+export const REGELN = { ...offen, ...NAMEN, fertigkeiten: FERTIGKEITEN, arten: ARTEN, taten: TATEN, zeichen: BRETTZEICHEN };
