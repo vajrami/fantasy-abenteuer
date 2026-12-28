@@ -10,6 +10,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Zahlen, Namen und Aussehen je an einer Stelle; Quests sind reiner Inhalt (`docs/quests.md`), Werte gehen in die nächste Quest mit
 - [x] Quest 2 in der App, mit Karte von Kesselbach
 - [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
+- [x] Nachrichten: Hinweis auf ungelesene Post auf jeder Seite, Tippen wird beim Neuzeichnen nicht mehr unterbrochen, Empfänger steht auf dem Sendeknopf, Nachrichten auf Pergament (nur Webseite, Server unverändert)
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
@@ -26,4 +27,5 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - Keine Geheimnisse der Geschichte im Repo
 
 ## Gut zu wissen
+- Ein Handy mit dunklem Bildschirm fragt nicht nach: Neue Post sieht man erst, wenn man es wieder anschaltet. iPhones vibrieren im Browser nicht.
 - Supabase hält kostenlose Projekte an, wenn sie länger nicht benutzt werden. Vor einem Spieleabend kurz prüfen und bei Bedarf im Supabase-Dashboard wieder starten.

@@ -1,5 +1,5 @@
 // Startseite, Verbindung zum Server und Neuzeichnen. Die Ansichten selbst stehen in ansicht-*.js.
-import { h, knopf, setzeRegeln, wappen, zeichen } from './bauteile.js';
+import { ersetze, h, knopf, setzeRegeln, wappen, zeichen } from './bauteile.js';
 import { SPIEL } from './config.js';
 import * as spieler from './ansicht-spieler.js';
 import * as leiter from './ansicht-leiter.js';
@@ -39,35 +39,48 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     if (alt && alt.ich?.id !== neu.ich?.id) return true;
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
     if (alt && neu.rolle !== 'sl') {
-      if (spieler.ungelesen(neu) > spieler.ungelesen(alt)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
+      if (spieler.neuePost(alt, neu)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
       else if (neu.wahl && !alt.wahl) { merk.tab = 'held'; melde('Du musst dich entscheiden.'); navigator.vibrate?.([80, 60, 80]); }
-      else if (neu.gelegenheit?.status === 'wartet' && !alt.gelegenheit) { merk.tab = 'held'; melde('Moment mal …'); navigator.vibrate?.([80, 60, 80]); }
+      else if (neu.gelegenheit?.status === 'wartet' && alt.gelegenheit?.status !== 'wartet') { merk.tab = 'held'; melde('Moment mal …'); navigator.vibrate?.([80, 60, 80]); }
       else {
         const andere = neu.meine.find((m) => m.id !== neu.ich.id && alt.meine.some((v) => v.id === m.id && (m.post > v.post || (m.ruft && !v.ruft))));
         if (andere) { melde(`Schau bei ${andere.name} nach.`); navigator.vibrate?.(120); }
       }
-    } else if (alt && leiter.fluesterZahl(neu) > leiter.fluesterZahl(alt)) melde('Jemand flüstert dir etwas zu.');
+    } else if (alt) {
+      const n = leiter.fluestern(neu).at(-1);
+      if (n && n.nr > (leiter.fluestern(alt).at(-1)?.nr || 0)) { melde(`${neu.helden.find((x) => x.id === n.von)?.name || 'Jemand'} flüstert dir etwas zu.`); navigator.vibrate?.(120); }
+    }
     return true;
   }
   function verlasse(fehler = '') {
     start = { ...start, seite: 'code', code: platz?.code || '', fehler, raum: null, held: null };
     platz = null; stand = null; inhalt = null; merk = neuesMerk(); schreib(null); zeichne(true);
   }
+  // Neuer Stand vom Server: nicht mitten in einen Fingertipp hinein zeichnen, sonst geht er verloren.
+  let gedrueckt = false;
+  wurzel.addEventListener('pointerdown', () => { gedrueckt = true; });
+  for (const art of ['pointerup', 'pointercancel']) addEventListener(art, () => setTimeout(() => { gedrueckt = false; }, 50));
+  const zeichneRuhig = () => (gedrueckt ? setTimeout(zeichneRuhig, 150) : zeichne());
+
   async function hole() {
     clearTimeout(uhr);
     if (zuEnde) return;
     if (platz && !document.hidden && !beschaeftigt) {
       const gefragt = platz;
+      // Dem Spielleiter kann der Inhalt fehlen, wenn beim Questwechsel die Antwort verloren ging.
+      const mitInhalt = !stand || (stand.sicht.rolle === 'sl' && inhalt?.id !== stand.sicht.questId);
       try {
-        const antwort = await sende({ art: 'stand', ...platz, version: stand?.version, mitInhalt: !stand });
-        if (gefragt !== platz) return;
-        const warOhne = ohneNetz; ohneNetz = false;
-        if (uebernimm(antwort) || warOhne) zeichne();
+        const antwort = await sende({ art: 'stand', ...platz, version: stand?.version, mitInhalt });
+        // Wurde inzwischen die Figur gewechselt, ist die Antwort veraltet. Gefragt wird trotzdem weiter.
+        if (gefragt === platz) {
+          const warOhne = ohneNetz; ohneNetz = false;
+          if (uebernimm(antwort) || warOhne) zeichneRuhig();
+        }
       } catch (e) {
-        if (gefragt !== platz) return;
-        if (e.status === 403) return verlasse(e.message);
-        if (e.status === 400) return verlasse(e.message);
-        if (!ohneNetz) { ohneNetz = true; zeichne(); }
+        if (gefragt === platz) {
+          if (e.status === 403 || e.status === 400) return verlasse(e.message);
+          if (!ohneNetz) { ohneNetz = true; zeichneRuhig(); }
+        }
       }
     }
     clearTimeout(uhr); uhr = setTimeout(hole, ohneNetz ? takt * 2 : takt);
@@ -154,16 +167,17 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     const marke = feldId && 'selectionStart' in aktiv ? [aktiv.selectionStart, aktiv.selectionEnd] : null;
     const offen = [...wurzel.querySelectorAll('details[open]')].map((d) => d.id);
     const hoehe = scrollY;
-    if (!platz) wurzel.replaceChildren(...startseite(), zettel);
-    else if (!stand) wurzel.replaceChildren(h('p', { class: 'lade' }, ohneNetz ? 'Keine Verbindung. Ich versuche es weiter …' : 'Dein Platz wird gesucht …'), knopf('Zur Startseite', () => verlasse(), 'leise'), zettel);
+    const setze = (...kinder) => ersetze(wurzel, kinder, feldId && !nachOben ? aktiv : null);
+    if (!platz) setze(...startseite(), zettel);
+    else if (!stand) setze(h('p', { class: 'lade' }, ohneNetz ? 'Keine Verbindung. Ich versuche es weiter …' : 'Dein Platz wird gesucht …'), knopf('Zur Startseite', () => verlasse(), 'leise'), zettel);
     else {
       const s = stand.sicht, istSL = s.rolle === 'sl', { TABS } = istSL ? leiter : spieler;
       setzeRegeln(s.regeln);
       merk.tab ||= TABS[0][0];
-      if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluesterZahl(s);
-      const neu = istSL ? leiter.fluesterZahl(s) - merk.fluesternGesehen : spieler.ungelesen(s);
-      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink };
-      wurzel.replaceChildren(
+      if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluestern(s).at(-1)?.nr || 0;
+      const neu = istSL ? leiter.fluestern(s).filter((n) => n.nr > merk.fluesternGesehen).length : spieler.ungelesen(s);
+      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink, melde };
+      setze(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),
         h('footer', {}, h('details', { id: 'verlassen' }, h('summary', {}, `Raum ${platz.code} verlassen`),
@@ -173,7 +187,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
         zettel);
     }
     offen.forEach((id) => { const d = id && document.getElementById(id); if (d) d.open = true; });
-    if (feldId && !nachOben) { const f = document.getElementById(feldId); if (f) { f.focus({ preventScroll: true }); if (marke && f.type !== 'password') f.setSelectionRange?.(...marke); } }
+    if (feldId && !nachOben) { const f = document.getElementById(feldId); if (f && f !== document.activeElement) { f.focus({ preventScroll: true }); if (marke && f.type !== 'password') f.setSelectionRange?.(...marke); } }
     scrollTo(0, nachOben ? 0 : hoehe);
   }
 
