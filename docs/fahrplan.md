@@ -7,6 +7,7 @@ Status: Quest 1 läuft als Handy-App mit Spielleiter, Raumcode, Werten, Nachrich
 - [x] Quest 1 als App: Beitritt per Raumcode, Ansicht für Helden und Spielleiter
 - [x] Supabase: Tabellen und Edge Function `spiel`
 - [x] Aktionspunkte am Handy, zwei Figuren für Solospieler (nach Änderungen am Server die Edge Function neu hochladen)
+- [x] Zahlen, Namen und Aussehen je an einer Stelle; Quests sind reiner Inhalt (`docs/quests.md`), Werte gehen in die nächste Quest mit
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
@@ -15,7 +16,6 @@ Status: Quest 1 läuft als Handy-App mit Spielleiter, Raumcode, Werten, Nachrich
 
 ## Später
 - [ ] Figuren auf der Karte in der App bewegen (dann kann die App auch prüfen, wer auf demselben Feld steht)
-- [ ] Werte in die nächste Quest mitnehmen
 
 ## Entscheidungen
 - Mit Spielleiter, 1 bis 5 Helden, jeder am eigenen Handy (28.12.2026)

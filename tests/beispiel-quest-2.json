@@ -1,0 +1,23 @@
+{
+  "titel": "Testquest 2",
+  "runden": { "2": 6, "3": 5, "4": 4, "5": 4 },
+  "marken": [2, "letzte"],
+  "grenzen": { "loyalJeQuest": 2 },
+  "beiDrohen": { "unruhe": 1 },
+  "texte": { "vorher": "Am Tor", "schlussKnopf": "Tor schließen", "schluss": "Das Tor schließt.", "vorbei": "Das Tor ist zu" },
+  "zaehler": {
+    "vertrauen": { "text": "Vertrauen", "offen": true, "ziel": [6, 7, 7, 8] },
+    "unruhe": { "text": "Unruhe", "offen": true, "ziel": 3 }
+  },
+  "entscheidungen": {
+    "singen": { "text": "Mitgesungen", "jeHeld": true, "folge": { "unruhe": -1, "loyal": -1 } },
+    "trost": { "text": "Versprechen gegeben", "gruppe": true, "folge": { "vertrauen": 2 } }
+  },
+  "nachrichten": [],
+  "gelegenheiten": [{ "id": "q2-g1", "art": "teilen", "text": "Es wird ruhiger.", "folge": { "unruhe": -1 } }],
+  "abschnitte": [{ "id": "start", "wann": 0, "titel": "Start", "vorlesen": ["Noch ein Test."], "zaehler": ["vertrauen", "unruhe"], "entscheidungen": ["singen", "trost"] }],
+  "ergebnis": [
+    { "id": "freiwillig", "name": "Freiwillig", "gold": 3, "ruf": 1, "text": "Schön." },
+    { "id": "geflohen", "name": "Geflohen", "gold": 0, "text": "Schade." }
+  ]
+}

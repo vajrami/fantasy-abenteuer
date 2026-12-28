@@ -1,4 +1,10 @@
 // Kleine Bauteile für beide Ansichten. Texte von Menschen landen immer als Text im Dokument, nie als HTML.
+
+// Zahlen und Namen kommen vom Server (supabase/functions/spiel/werte.js).
+export let R;
+export const setzeRegeln = (regeln) => { R = regeln; };
+export const punkteText = (n) => (n === 1 ? '1 Punkt' : `${n} Punkte`);
+export const erfolgeText = (n) => (n === 1 ? '1 Erfolg' : `${n} Erfolge`);
 export function h(name, eigenschaften, ...kinder) {
   const e = document.createElement(name);
   for (const [k, v] of Object.entries(eigenschaften || {})) {
@@ -44,37 +50,30 @@ export const stufen = (wert, wofuer, aendere, { min = 0, max = 99, anzeige } = {
 export const herzen = (leben, max) => h('span', { class: 'herzen', role: 'img', 'aria-label': `${leben} von ${max} Leben` },
   Array.from({ length: max }, (_, i) => zeichen('herz', i < leben ? 'voll' : 'leer')));
 
-export const skala = (wert, name) => h('span', { class: 'skala', role: 'img', 'aria-label': `${name}: ${wert} von 10` },
-  Array.from({ length: 10 }, (_, i) => h('i', { class: i < wert ? 'an' : null })));
+export const skala = (wert, name) => h('span', { class: 'skala', role: 'img', 'aria-label': `${name}: ${wert} von ${R.rufMax}` },
+  Array.from({ length: R.rufMax }, (_, i) => h('i', { class: i < wert ? 'an' : null })));
 
 const AUGEN = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] };
 export const wuerfel = (augen) => h('span', {
-  class: `w6${augen >= 4 ? ' erfolg' : ''}`, role: 'img', 'aria-label': `${augen}${augen >= 4 ? ', Erfolg' : ''}`,
+  class: `w6${augen >= R.erfolgAb ? ' erfolg' : ''}`, role: 'img', 'aria-label': `${augen}${augen >= R.erfolgAb ? ', Erfolg' : ''}`,
   svg: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 5.5c9-1.5 18-1 27 .5 1.3 9 1.2 18 .3 27-9 1.5-18 1.4-27.3.3C5.6 24 5.7 15 7 5.5z"/>${AUGEN[augen].map(([x, y]) => `<circle cx="${20 + x * 8}" cy="${20 + y * 8}" r="3.3"/>`).join('')}</svg>`,
 });
 // Neue Würfe rollen einmal, beim nächsten Zeichnen liegen sie still.
 let gerollt = 0;
 export const wurfbild = (p) => h('div', { class: `wurf${p.nr > gerollt && (gerollt = p.nr) ? ' frisch' : ''}` }, h('div', { class: 'wurfreihe' }, p.wuerfel.map(wuerfel)),
-  h('strong', {}, p.erfolge === 1 ? '1 Erfolg' : `${p.erfolge} Erfolge`));
-
-export const FERTIGKEITEN = { reden: 'Reden', drohen: 'Drohen', wahrnehmung: 'Wahrnehmung', kampf: 'Kampf' };
-export const ARTEN = {
-  geheim: ['Geheim', 'Behalte das für dich.'],
-  teilen: ['Teilen', 'Sag es der Gruppe.'],
-  neutral: ['Neutral', 'Entscheide selbst, ob du es erzählst.'],
-};
+  h('strong', {}, erfolgeText(p.erfolge)));
 
 export function zeitleiste(s) {
   if (!s.runden) return null;
-  const jetzt = s.runde > s.runden ? 'Die Abendglocke hat geläutet' : s.runde ? `Runde ${s.runde} von ${s.runden}` : 'Beim König';
+  const jetzt = s.runde > s.runden ? s.texte.vorbei : s.runde ? `Runde ${s.runde} von ${s.runden}` : s.texte.vorher;
   return h('div', { class: 'zeit' }, h('span', {}, jetzt), h('ol', { 'aria-hidden': 'true' },
     Array.from({ length: s.runden }, (_, i) => i + 1).map((r) => h('li', {
       class: [r < s.runde ? 'vorbei' : r === s.runde ? 'jetzt' : '', s.marken.includes(r) ? 'marke' : ''].join(' '),
     }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))));
 }
-export const punktbild = (punkte, max = 3) => h('span', { class: 'ap', role: 'img', 'aria-label': `${punkte} von ${max} Aktionspunkten` },
+export const punktbild = (punkte, max = R.punkte) => h('span', { class: 'ap', role: 'img', 'aria-label': `${punkte} von ${max} Aktionspunkten` },
   Array.from({ length: max }, (_, i) => h('i', { class: i < punkte ? 'an' : null })));
 
 export const gruppenleiste = (s) => h('div', { class: 'gruppe' },
   h('div', {}, h('span', {}, `Ruf ${s.ruf}`), skala(s.ruf, 'Ruf der Gruppe')),
-  h('div', {}, zeichen('karren'), h('span', {}, `${s.karren} von ${s.zielBeutel} Beuteln`)));
+  s.offen.map((c) => h('div', {}, c.bild && zeichen(c.bild), h('span', {}, c.ziel == null ? `${c.text} ${c.stand}` : `${c.stand} von ${c.ziel} ${c.einheit || c.text}`))));

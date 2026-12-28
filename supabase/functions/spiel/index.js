@@ -20,11 +20,15 @@ async function rest(pfad, optionen = {}) {
   return r.json();
 }
 
-let gemerkt; // Der Inhalt ändert sich selten: eine Minute merken.
+let gemerkt; // Die Quests ändern sich selten: eine Minute merken.
 const einstellung = async (name) => (await rest(`einstellungen?name=eq.${name}&select=wert`))[0].wert;
 const db = {
-  async inhalt() {
-    if (!gemerkt || Date.now() - gemerkt.zeit > 60000) gemerkt = { zeit: Date.now(), wert: await einstellung('inhalt') };
+  // Jede Zeile "inhalt" oder "quest-..." in "einstellungen" ist eine Quest.
+  async quests() {
+    if (!gemerkt || Date.now() - gemerkt.zeit > 60000) {
+      const zeilen = await rest('einstellungen?or=(name.eq.inhalt,name.like.quest-*)&select=name,wert');
+      gemerkt = { zeit: Date.now(), wert: Object.fromEntries(zeilen.map((z) => [z.name, z.wert])) };
+    }
     return gemerkt.wert;
   },
   kennwort: () => einstellung('kennwort'),

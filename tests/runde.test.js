@@ -4,13 +4,16 @@ import fs from 'node:fs';
 import { anwenden, beitreten, HELDEN, neueRunde, sicht, wuerfelzahl } from '../supabase/functions/spiel/logik.js';
 import { antworte, bearbeite, kennwortHash } from '../supabase/functions/spiel/kern.js';
 import { ramSpeicher } from '../tools/speicher-ram.js';
+import { vervollstaendige } from '../supabase/functions/spiel/quest.js';
 
-const inhalt = JSON.parse(fs.readFileSync(new URL('./beispiel-inhalt.json', import.meta.url)));
+const lies = (datei) => JSON.parse(fs.readFileSync(new URL(datei, import.meta.url)));
+const roh = lies('./beispiel-inhalt.json'), roh2 = lies('./beispiel-quest-2.json');
+const inhalt = vervollstaendige('inhalt', roh);
 const immer = (augen) => () => (augen - 0.5) / 6;
 const runde = (...ids) => ids.reduce((z, id) => beitreten(z, { held: id, name: 'N-' + id, tokenHash: 'h-' + id }), neueRunde());
 const sl = (z, aktion, zufall) => anwenden(z, 'sl', aktion, inhalt, zufall);
 const gestartet = (...ids) => sl(runde(...ids), { typ: 'starten' });
-const db = async () => ramSpeicher(inhalt, { salz: 's', hash: await kennwortHash('geheimwort', 's') });
+const db = async () => ramSpeicher(roh, { salz: 's', hash: await kennwortHash('geheimwort', 's') });
 
 test('jeder Held nur einmal, Runden nach Gruppengröße', () => {
   assert.throws(() => beitreten(runde('krieger'), { held: 'krieger', name: 'X', tokenHash: 'y' }), /vergeben/);
@@ -65,7 +68,7 @@ test('Beutel zählen nur im Karren und nach der Glocke nicht mehr', () => {
   const spaet = Array.from({ length: 8 }).reduce((x) => sl(x, { typ: 'runde' }), z);
   assert.throws(() => anwenden(spaet, 'krieger', { typ: 'abladen' }, inhalt), /Glocke/);
   z = sl(anwenden(z, 'krieger', { typ: 'abladen' }, inhalt), { typ: 'beenden' });
-  assert.deepEqual([z.karren, z.helden[0].beutel, z.helden[1].gold, z.phase], [8, 0, 2, 'ende']);
+  assert.deepEqual([z.zaehler.karren, z.helden[0].beutel, z.helden[1].gold, z.phase], [8, 0, 2, 'ende']);
   const verloren = sl(spaet, { typ: 'beenden' });
   assert.deepEqual([verloren.helden[0].gold, verloren.ruf], [0, 2]);
   assert.equal(sl(verloren, { typ: 'wieder_oeffnen' }).ruf, 3);
@@ -181,4 +184,34 @@ test('Allein: zweite Figur auf demselben Handy, nur ohne andere Menschen', async
   const zweiLeute = runde('krieger', 'heiler');
   assert.equal(sicht(zweiLeute, 'krieger', inhalt).zweite, null);
   assert.throws(() => anwenden(zweiLeute, 'krieger', { typ: 'zweite_figur', held: 'schurke', name: 'X' }, inhalt), /allein/);
+});
+
+test('Quest wechseln: Ruf, Gold und Loyalität bleiben, eigene Zähler und Ergebnisse', async () => {
+  const d = ramSpeicher({ inhalt: roh, 'quest-2': roh2 }, { salz: 's', hash: await kennwortHash('geheimwort', 's') });
+  const leiter = await bearbeite(d, { art: 'raum_anlegen', kennwort: 'geheimwort' });
+  const { code } = leiter;
+  assert.deepEqual(leiter.sicht.quests.map((q) => q.id), ['inhalt', 'quest-2']);
+  const ida = await bearbeite(d, { art: 'beitreten', code, held: 'krieger', name: 'Ida' });
+  assert.equal(ida.sicht.quests, undefined);
+  const sl = (aktion) => bearbeite(d, { art: 'aktion', code, token: leiter.token, aktion });
+  await sl({ typ: 'starten' });
+  assert.equal((await antworte(d, { art: 'aktion', code, token: leiter.token, aktion: { typ: 'quest_waehlen', quest: 'quest-2' } })).status, 400);
+  await sl({ typ: 'entscheidung', id: 'nehmen', held: 'krieger' });
+  await sl({ typ: 'beenden' });
+  assert.equal((await antworte(d, { art: 'aktion', code, token: leiter.token, aktion: { typ: 'quest_waehlen', quest: 'gibtsnicht' } })).status, 400);
+  let a = await sl({ typ: 'quest_waehlen', quest: 'quest-2' });
+  assert.equal(a.inhalt.titel, 'Testquest 2');
+  assert.deepEqual([a.sicht.phase, a.sicht.ruf, a.sicht.helden[0].loyal, a.sicht.helden[0].beutel, a.sicht.abladen], ['lobby', 1, 6, 0, null]);
+  assert.deepEqual(a.sicht.helden[0].loyalGrenzen, [4, 8]);
+  assert.deepEqual(a.sicht.chronik, [{ titel: 'Testquest', entscheidungen: ['Ida: Nehmen'] }]);
+  a = await sl({ typ: 'starten' });
+  assert.deepEqual([a.sicht.runden, a.sicht.offen.map((c) => `${c.stand}/${c.ziel}`)], [6, ['0/6', '0/3']]);
+  const spieler = await bearbeite(d, { art: 'aktion', code, token: ida.token, aktion: { typ: 'probe', fertigkeit: 'drohen' } });
+  assert.deepEqual([spieler.sicht.offen[1].stand, spieler.sicht.ruf], [1, 0]);
+  await sl({ typ: 'entscheidung', id: 'trost' });
+  a = await sl({ typ: 'entscheidung', id: 'singen', held: 'krieger' });
+  assert.deepEqual(a.sicht.offen.map((c) => c.stand), [2, 0]);
+  assert.equal((await antworte(d, { art: 'aktion', code, token: leiter.token, aktion: { typ: 'beenden' } })).status, 400);
+  a = await sl({ typ: 'beenden', wahl: 'freiwillig' });
+  assert.deepEqual([a.sicht.ergebnis.gold, a.sicht.ruf, a.sicht.helden[0].gold], [3, 1, 3]);
 });

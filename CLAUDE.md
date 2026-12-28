@@ -10,7 +10,8 @@
 
 ## Arbeitsweise
 - Zuerst `docs/fahrplan.md` lesen, dann nur die Dateien, die die Aufgabe braucht.
-- Regeln: `docs/regeln.md`. Aufbau: `docs/architektur.md`. Optik: `docs/stil.md`.
+- Regeln: `docs/regeln.md`. Aufbau: `docs/architektur.md`. Optik: `docs/stil.md`. Neue Quest: `docs/quests.md`.
+- Zahlen, Namen und Farben nur an ihrer einen Stelle ändern (Tabelle in `docs/architektur.md`).
 - Eine Aufgabe pro Sitzung, klein halten.
 - Fertig heißt: `node --test` ist grün, im Handyformat geprüft, Fahrplan aktualisiert.
 - Regeländerungen zuerst in `docs/regeln.md`, dann im Code.

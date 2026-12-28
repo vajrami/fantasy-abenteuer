@@ -13,6 +13,6 @@
 import { starte } from './js/runde.js';
 import { sendeAn } from './js/netz.js';
 import { SERVER } from './js/config.js';
-const karte = await fetch('bilder/unterfurt.svg').then((r) => r.text()).catch(() => '');
-starte(document.getElementById('app'), { sende: sendeAn(SERVER), karte });
+const ladeKarte = (name) => fetch(`bilder/${name}`).then((r) => (r.ok ? r.text() : Promise.reject()));
+starte(document.getElementById('app'), { sende: sendeAn(SERVER), ladeKarte });
 </script></body></html>

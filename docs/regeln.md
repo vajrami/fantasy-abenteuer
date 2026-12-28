@@ -33,7 +33,9 @@ Drohen kostet die Gruppe 1 Ruf, auch wenn es klappt. Das zieht die App selbst ab
 - **Leben, Beutel, Gold:** ändert der Spieler selbst oder der Spielleiter.
 
 ## Helden
-Werte stehen in `supabase/functions/spiel/logik.js` (`HELDEN`).
+Alle Zahlen und Heldenwerte stehen in `supabase/functions/spiel/werte.js`. Was nur eine Quest betrifft, steht in ihrem Inhalt (`docs/quests.md`).
+
+Zwischen zwei Quests bleiben Ruf, Gold und Loyalität. Alle starten mit vollem Leben und ohne Beutel.
 
 ## Runden nach Gruppengröße
 2 Figuren: 7, 3 Figuren: 6, 4 und 5 Figuren: 5. Bei nur einem Helden zählt die App 2 Figuren.
