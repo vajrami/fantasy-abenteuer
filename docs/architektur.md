@@ -11,7 +11,7 @@ spiel/                       die Webseite
   js/bauteile.js             Knöpfe, Herzen, Würfel, Symbole
   js/config.js               Adresse des Servers, Name des Spiels
   css/runde.css              Aussehen (Farben und Schriften ganz oben)
-  bilder/*.svg               Dorfkarten (aus tools/dorf.py, tools/kesselbach.py)
+  bilder/*.svg               Dorfkarten (aus tools/dorf.py, tools/kesselbach.py, tools/muehle.py)
   laterne.html               alter Prototyp ohne Spielleiter (regeln.js, ansicht.js, daten/)
 supabase/functions/spiel/    der Server (Edge Function "spiel")
   werte.js                   Zahlen, Namen, Helden, Bezeichnungen

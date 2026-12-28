@@ -40,6 +40,11 @@ Zwischen zwei Quests bleiben Ruf, Gold und Loyalität. Alle starten mit vollem L
 ## Runden nach Gruppengröße
 2 Figuren: 7, 3 Figuren: 6, 4 und 5 Figuren: 5. Bei nur einem Helden zählt die App 2 Figuren.
 
+## Sonderregeln einer Quest
+Eine Quest kann die Punkte pro Zug ändern, Taten und Proben einschränken und ohne Karte spielen.
+
+**Geheime Wahl:** Jeder wählt für sich auf seinem Handy, dann wird gleichzeitig aufgedeckt. Die Quest legt fest, was ohne Antwort zählt, ab welcher Loyalität eine Antwort erzwungen ist und wie es je nach Ergebnis weitergeht.
+
 ## Nachrichten
 - **Geheim:** für sich behalten. **Teilen:** der Gruppe sagen. **Neutral:** selbst entscheiden.
 

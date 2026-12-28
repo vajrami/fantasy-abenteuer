@@ -1,6 +1,6 @@
 # Fahrplan
 
-Status: Quest 1 und 2 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Nachrichten und Würfeln. Der Server liegt bei Supabase (Projekt `fantasy-abenteuer`, Frankfurt).
+Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Nachrichten und Würfeln. Der Server liegt bei Supabase (Projekt `fantasy-abenteuer`, Frankfurt).
 
 ## Erledigt
 - [x] Prototyp ohne Spielleiter (`spiel/laterne.html`)
@@ -9,11 +9,12 @@ Status: Quest 1 und 2 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Aktionspunkte am Handy, zwei Figuren für Solospieler (nach Änderungen am Server die Edge Function neu hochladen)
 - [x] Zahlen, Namen und Aussehen je an einer Stelle; Quests sind reiner Inhalt (`docs/quests.md`), Werte gehen in die nächste Quest mit
 - [x] Quest 2 in der App, mit Karte von Kesselbach
+- [x] Quest 3 (Karte Alte Mühle) und Quest 4 in der App, mit geheimer Wahl
 
 ## Als Nächstes
 - [ ] Webseite veröffentlichen
 - [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, 8 Beutel
-- [ ] Quest 3 und Finale
+- [ ] Testspiel für Quest 3 und 4 (Inhalt: Projektdateien `quest-3/` und `quest-4/`, Zeilen `quest-3` und `quest-4`)
 - [ ] Testspiel für Quest 2 (Inhalt: Projektdateien `quest-2/inhalt-spielleiter.json`, Zeile `quest-2`)
 
 ## Später

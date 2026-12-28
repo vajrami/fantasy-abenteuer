@@ -215,3 +215,47 @@ test('Quest wechseln: Ruf, Gold und Loyalität bleiben, eigene Zähler und Ergeb
   a = await sl({ typ: 'beenden', wahl: 'freiwillig' });
   assert.deepEqual([a.sicht.ergebnis.gold, a.sicht.ruf, a.sicht.helden[0].gold], [3, 1, 3]);
 });
+
+const wahlQuest = vervollstaendige('quest-4', lies('./beispiel-wahl.json'));
+const mitWahl = (z, wer, aktion, zufall) => anwenden(z, wer, aktion, wahlQuest, zufall);
+function vorDerWahl(loyal) {
+  let z = mitWahl(runde(...Object.keys(loyal)), 'sl', { typ: 'starten' });
+  z.helden.forEach((h) => { h.loyal = loyal[h.id]; });
+  return mitWahl(z, 'sl', { typ: 'betroffen', held: 'auto' });
+}
+
+test('Geheime Wahl: verdeckt, erzwungen ab Loyalität, Zweig und Zähler nach dem Aufdecken', () => {
+  let z = vorDerWahl({ krieger: 2, heiler: 9, schurke: 5 });
+  assert.equal(z.betroffen, 'krieger');
+  assert.throws(() => mitWahl(z, 'sl', { typ: 'runde' }), /aufdecken/);
+  assert.throws(() => mitWahl(z, 'krieger', { typ: 'waehlen', option: 'b' }), /nichts zu wählen/);
+  z = mitWahl(z, 'sl', { typ: 'wahl_oeffnen' });
+  z = mitWahl(z, 'krieger', { typ: 'waehlen', option: 'b' });
+  z = mitWahl(z, 'heiler', { typ: 'waehlen', option: 'b' });
+  const vorher = sicht(z, 'schurke', wahlQuest);
+  assert.deepEqual([vorher.wahl.meine, vorher.wahl.alle, vorher.offen, vorher.meine[0].ruft], [null, null, [], true]);
+  assert.ok(!JSON.stringify(sicht(z, 'heiler', wahlQuest)).includes('ZWANGSTEXT'));
+  assert.equal(sicht(z, 'krieger', wahlQuest).wahl.optionen.b, 'Vorne rechts');
+  z = mitWahl(z, 'sl', { typ: 'wahl_aufdecken' });
+  assert.deepEqual([z.wahl.zweig, z.wahl.gilt, z.wahl.gezwungen], ['gemischt', { krieger: 'b', heiler: 'a', schurke: 'a' }, ['heiler']]);
+  assert.deepEqual([z.runden, z.zaehler.kraft], [3, 5]);
+  assert.equal(sicht(z, 'heiler', wahlQuest).wahl.gezwungen, 'ZWANGSTEXT');
+  assert.equal(sicht(z, 'krieger', wahlQuest).wahl.rolle, 'Rolle B');
+  assert.throws(() => mitWahl(z, 'krieger', { typ: 'waehlen', option: 'a' }), /nichts zu wählen/);
+  const zurueck = mitWahl(z, 'sl', { typ: 'wahl_zuruecknehmen' });
+  assert.deepEqual([zurueck.wahl, zurueck.zaehler, zurueck.runden], [null, {}, 0]);
+});
+
+test('Sonderregeln: ein Punkt, nur erlaubte Taten und Proben, direkt zum Schluss', () => {
+  let z = vorDerWahl({ krieger: 5, heiler: 5 });
+  assert.equal(z.betroffen, '');
+  z = mitWahl(mitWahl(z, 'sl', { typ: 'wahl_oeffnen' }), 'krieger', { typ: 'waehlen', option: 'b' });
+  z = mitWahl(mitWahl(z, 'sl', { typ: 'wahl_aufdecken' }), 'sl', { typ: 'runde' });
+  assert.equal(sicht(z, 'krieger', wahlQuest).zug.punkte, 1);
+  assert.throws(() => mitWahl(z, 'krieger', { typ: 'zug', tat: 'rasten' }), /nicht/);
+  assert.throws(() => mitWahl(z, 'krieger', { typ: 'probe', fertigkeit: 'drohen' }), /nicht/);
+  assert.equal(sicht(mitWahl(z, 'krieger', { typ: 'zug', tat: 'anderes' }), 'krieger', wahlQuest).zug.punkte, 0);
+  assert.equal(mitWahl(z, 'sl', { typ: 'runde', zumEnde: true }).runde, 4);
+  z = mitWahl(z, 'sl', { typ: 'nachricht', an: 'krieger', art: 'geheim', text: 'Leise.', vorschlag: 'leise' });
+  assert.deepEqual(z.gesendet, ['leise:krieger']);
+});

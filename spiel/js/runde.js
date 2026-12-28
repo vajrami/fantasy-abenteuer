@@ -40,6 +40,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
     if (alt && neu.rolle !== 'sl') {
       if (spieler.ungelesen(neu) > spieler.ungelesen(alt)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
+      else if (neu.wahl && !alt.wahl) { merk.tab = 'held'; melde('Du musst dich entscheiden.'); navigator.vibrate?.([80, 60, 80]); }
       else if (neu.gelegenheit?.status === 'wartet' && !alt.gelegenheit) { merk.tab = 'held'; melde('Moment mal …'); navigator.vibrate?.([80, 60, 80]); }
       else {
         const andere = neu.meine.find((m) => m.id !== neu.ich.id && alt.meine.some((v) => v.id === m.id && (m.post > v.post || (m.ruft && !v.ruft))));
@@ -161,7 +162,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
       merk.tab ||= TABS[0][0];
       if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluesterZahl(s);
       const neu = istSL ? leiter.fluesterZahl(s) - merk.fluesternGesehen : spieler.ungelesen(s);
-      const app = { tu, wechsle, merk, inhalt, karte: karte(s.karte), code: platz.code, zeichne, kopiereLink };
+      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink };
       wurzel.replaceChildren(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),

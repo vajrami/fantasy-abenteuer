@@ -13,9 +13,13 @@ export function leiterAnsicht(s, app) {
   const zaehler = (id) => { const c = s.zaehler[id]; return h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, c.bild && zeichen(c.bild), c.text),
     stufen(c.stand, c.text, (menge) => tu({ typ: 'zaehler', id, menge }), { max: c.max, anzeige: c.ziel == null ? String(c.stand) : `${c.stand} von ${c.ziel}` })); };
 
+  const wahl = inhalt.wahl;
+  const zweig = s.wahl?.zweig || null;
+  const nameBetroffen = () => (s.betroffen ? name(s.betroffen) : wahl?.betroffen?.sonst || '');
+  const fuelle = (t) => t.replaceAll('{betroffen}', () => nameBetroffen());
   const bearbeite = (n, an) => { merk.entwurf = { an: an || '', art: n.art, text: n.text, vorschlag: n.id }; merk.tab = 'post'; app.zeichne(true); };
   const vorschlag = (n, an) => {
-    const weg = s.gesendet.includes(n.id);
+    const weg = s.gesendet.includes(n.jeHeld ? `${n.id}:${an}` : n.id);
     return h('article', { class: `vorschlag a-${n.art}${weg ? ' erledigt' : ''}` },
       h('small', {}, h('b', {}, ARTEN[n.art][0]), ` an ${an ? name(an) : 'alle'}`, weg && ' · gesendet'), h('p', {}, n.text),
       (n.notiz || folgeText(n.folge)) && h('small', { class: 'fuer-dich' }, n.notiz || `Beim Senden: ${folgeText(n.folge)}`),
@@ -35,12 +39,52 @@ export function leiterAnsicht(s, app) {
         : s.helden.map((x) => knopf(x.name, () => tu({ typ: 'entscheidung', id, held: x.id }), 'zweit', { disabled: gesperrt(x.id), 'aria-label': `${e.text}: ${x.name}` }))));
   };
 
+  // Manche Abschnitte gelten nur vor der Wahl, nur in einem ihrer Zweige oder je nachdem, wen es trifft.
+  const passt = (a) => (!a.zweig || [].concat(a.zweig).includes(zweig)) && !(a.vorWahl && zweig)
+    && (!a.betroffen || (s.betroffen != null && (a.betroffen === 'held') === !!s.betroffen));
+
+  // Nachrichten "jeHeld" gibt es für jeden Helden, dessen Loyalität passt.
+  const vorschlaege = (ids = []) => ids.map((id) => inhalt.nachrichten.find((n) => n.id === id)).flatMap((n) => {
+    if (n.jeHeld) return s.helden.filter((x) => x.loyal >= (n.loyalAb ?? 0) && x.loyal <= (n.loyalBis ?? R.rufMax)).map((x) => vorschlag(n, x.id));
+    return !n.an || s.helden.some((x) => x.id === n.an) ? vorschlag(n, n.an) : [];
+  });
+
+  // Zufallstabelle zum Antippen. Nur das Handy des Spielleiters merkt sich den Wurf.
+  const tabelle = (a) => {
+    const t = a.tabelle, wurf = merk.wuerfe?.[a.id];
+    return h('div', { class: 'vorschlag' }, wurf != null && h('p', {}, h('b', {}, `${wurf + 1}: `), t.eintraege[wurf]),
+      knopf(t.knopf || 'Würfeln', () => { (merk.wuerfe ||= {})[a.id] = Math.floor(Math.random() * t.eintraege.length); app.zeichne(); }, 'zweit'));
+  };
+
+  const trifft = () => h('div', { class: 'blatt' }, h('b', {}, s.betroffen == null ? 'Wen trifft es?' : `Es trifft: ${nameBetroffen()}`),
+    !s.wahl && h('div', { class: 'knoepfe' }, knopf('Vorschlag der App', () => tu({ typ: 'betroffen', held: 'auto' }), 'zweit'),
+      [...s.helden, { id: '', name: wahl.betroffen.sonst }].map((x) => knopf(x.name, () => tu({ typ: 'betroffen', held: x.id }), 'wahl', { 'aria-pressed': String(s.betroffen === x.id) }))),
+    !s.wahl && h('small', {}, `Die App schlägt den Helden mit der niedrigsten Loyalität vor, wenn sie höchstens ${wahl.betroffen.loyalBis} ist.`));
+
+  const wahlfeld = () => {
+    const w = s.wahl;
+    if (!w) return h('div', { class: 'blatt ruf-auf' }, h('b', {}, wahl.frage), knopf('Wahl an die Handys schicken', () => tu({ typ: 'wahl_oeffnen' }), 'haupt', { disabled: !!wahl.betroffen && s.betroffen == null }));
+    const zurueck = knopf('Wahl zurücknehmen', () => tu({ typ: 'wahl_zuruecknehmen' }), 'leise');
+    if (!w.zweig) {
+      return h('div', { class: 'blatt ruf-auf' }, h('b', {}, wahl.frage),
+        h('ul', { class: 'liste' }, s.helden.map((x) => h('li', {}, `${x.name}: ${w.stimmen[x.id] ? 'hat gewählt' : 'überlegt noch'}`))),
+        knopf('Alle aufdecken', () => tu({ typ: 'wahl_aufdecken' }, true), 'haupt'), zurueck);
+    }
+    return h('section', { class: 'blatt' }, h('h2', {}, wahl.zweige?.[w.zweig]?.name || 'Aufgedeckt'),
+      h('ul', { class: 'liste' }, s.helden.filter((x) => w.gilt[x.id]).map((x) => h('li', {}, `${x.name}: ${((x.id === s.betroffen && wahl.betroffenOptionen) || wahl.optionen)[w.gilt[x.id]]}`,
+        w.gezwungen.includes(x.id) && h('small', {}, `Gezwungen. ${wahl.zwang.text}`)))),
+      zurueck);
+  };
+
   const abschnitt = (a) => [
-    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, t))),
-    a.notiz?.length > 0 && h('ul', { class: 'punkte' }, a.notiz.map((t) => h('li', {}, t))),
+    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, fuelle(t)))),
+    a.notiz?.length > 0 && h('ul', { class: 'punkte' }, a.notiz.map((t) => h('li', {}, fuelle(t)))),
+    a.feld === 'betroffen' && wahl?.betroffen && trifft(),
+    a.feld === 'wahl' && wahl && !zweig && wahlfeld(),
+    a.tabelle && tabelle(a),
     a.zaehler?.map(zaehler),
-    a.fragen?.length > 0 && h('details', { id: `fragen-${a.id}` }, h('summary', {}, 'Antworten auf Nachfragen'), h('dl', {}, a.fragen.map(([f, t]) => [h('dt', {}, f), h('dd', {}, t)]))),
-    a.nachrichten?.map((id) => inhalt.nachrichten.find((n) => n.id === id)).filter((n) => !n.an || s.helden.some((x) => x.id === n.an)).map((n) => vorschlag(n, n.an)),
+    a.fragen?.length > 0 && h('details', { id: `fragen-${a.id}` }, h('summary', {}, 'Antworten auf Nachfragen'), h('dl', {}, a.fragen.map(([f, t]) => [h('dt', {}, fuelle(f)), h('dd', {}, fuelle(t))]))),
+    vorschlaege(a.nachrichten),
     a.entscheidungen?.length > 0 && h('div', { class: 'entscheidungen' }, h('h3', {}, 'Was tun die Helden?'), a.entscheidungen.map(entscheidung)),
   ];
 
@@ -73,7 +117,7 @@ export function leiterAnsicht(s, app) {
 
   // Zählt kein Zähler das Ergebnis, wählt der Spielleiter den Ausgang.
   const beenden = () => (inhalt.ergebnisZaehler ? knopf('Quest beenden und Gold verteilen', () => tu({ typ: 'beenden' }, true), 'haupt')
-    : h('section', { class: 'blatt' }, h('h2', {}, 'Wie ging es aus?'), inhalt.ergebnis.map((e) => knopf(e.name, () => tu({ typ: 'beenden', wahl: e.id }, true), 'zweit'))));
+    : h('section', { class: 'blatt' }, h('h2', {}, 'Wie ging es aus?'), inhalt.ergebnis.filter(passt).map((e) => knopf(e.name, () => tu({ typ: 'beenden', wahl: e.id }, true), 'zweit'))));
 
   const seiten = {
     jetzt: () => {
@@ -82,24 +126,28 @@ export function leiterAnsicht(s, app) {
           knopf('Quest starten', () => tu({ typ: 'starten' }, true), 'haupt', { disabled: !s.helden.length }), h('p', { class: 'hinweis' }, 'Die Zahl der Runden richtet sich danach, wie viele jetzt dabei sind.')];
       }
       const wann = s.phase === 'ende' ? 'ende' : s.runde > s.runden ? 'glocke' : s.runde;
-      const dran = inhalt.abschnitte.filter((a) => a.wann === wann || (a.wann === 'letzte' && wann === s.runden));
+      const inRunde = s.phase === 'quest' && s.runde > 0 && s.runde <= s.runden;
+      const dran = inhalt.abschnitte.filter((a) => (a.wann === wann || (a.wann === 'letzte' && wann === s.runden) || (a.wann === 'jede' && inRunde)) && passt(a));
+      const vorDerWahl = wahl && !zweig;
       const letzte = s.proben.at(-1);
       return [
         s.ergebnis && [ergebnis(), questwahl()],
+        zweig && s.phase === 'quest' && wahlfeld(),
         letzte && h('section', { class: 'blatt schmal' }, h('b', {}, `${name(letzte.held)}: ${FERTIGKEITEN[letzte.fertigkeit]}`), wurfbild(letzte)),
         s.helden.some((x) => x.punkte != null) && h('section', { class: 'blatt schmal' }, h('b', {}, 'Offene Punkte'),
-          s.helden.map((x) => h('span', { class: 'mitbild' }, x.name, punktbild(x.punkte)))),
+          s.helden.map((x) => h('span', { class: 'mitbild' }, x.name, punktbild(x.punkte, s.punkte)))),
         dran.map((a) => h('section', {}, h('h2', {}, a.titel), abschnitt(a))),
         !dran.length && h('section', {}, h('h2', {}, s.runde === s.runden ? 'Letzte Runde' : `Runde ${s.runde}`), h('p', {}, 'Nichts Festes geplant. Frag die Helden: „Was macht ihr als Nächstes?“')),
-        s.phase === 'quest' && s.runde > 0 && s.runde <= s.runden && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
-        s.phase === 'quest' && h('div', { class: 'weiter' },
+        inRunde && inhalt.gelegenheiten.length > 0 && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
+        s.phase === 'quest' && !vorDerWahl && h('div', { class: 'weiter' },
           s.runde > s.runden ? beenden()
             : knopf(s.runde === s.runden ? s.texte.schlussKnopf : s.runde ? `Runde ${s.runde + 1} beginnen` : s.texte.ankunft, () => tu({ typ: 'runde' }, true), 'haupt'),
+          s.texte.vorzeitig && s.runde < s.runden && knopf(s.texte.vorzeitig, () => tu({ typ: 'runde', zumEnde: true }, true), 'zweit'),
           s.runde > 0 && knopf('Einen Schritt zurück', () => tu({ typ: 'runde', zurueck: true }), 'leise')),
       ];
     },
-    orte: () => [h('p', { class: 'hinweis' }, 'Tippe auf den Ort, an dem die Helden stehen.'), inhalt.abschnitte.filter((a) => a.ort).map((a) => h('details', { class: 'ort', id: `ort-${a.id}` }, h('summary', {}, a.titel), abschnitt(a))),
-      h('details', { class: 'ort', id: 'ort-karte' }, h('summary', {}, 'Dorfkarte'), h('div', { class: 'karte', svg: app.karte }))],
+    orte: () => [!s.karte && h('p', { class: 'hinweis' }, 'In dieser Quest gibt es keine Orte.'), s.karte && h('p', { class: 'hinweis' }, 'Tippe auf den Ort, an dem die Helden stehen.'), inhalt.abschnitte.filter((a) => a.ort && passt(a)).map((a) => h('details', { class: 'ort', id: `ort-${a.id}` }, h('summary', {}, a.titel), abschnitt(a))),
+      s.karte && h('details', { class: 'ort', id: 'ort-karte' }, h('summary', {}, 'Dorfkarte'), h('div', { class: 'karte', svg: app.karte }))],
     helden: () => [
       h('section', { class: 'blatt' }, h('h2', {}, 'Für alle'),
         h('div', { class: 'zeile' }, h('span', {}, 'Ruf'), stufen(s.ruf, 'Ruf', (menge) => tu({ typ: 'ruf', menge }), { max: R.rufMax })),
@@ -109,7 +157,7 @@ export function leiterAnsicht(s, app) {
         const [lmin, lmax] = x.loyalGrenzen;
         return h('section', { class: 'blatt charakter' }, h('header', {}, wappen(x.id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.frei ? `${x.klasse}, Platz ist frei` : x.klasse))),
           h('div', { class: 'zeile' }, herzen(x.leben, x.max), stufen(x.leben, `Leben ${x.name}`, wert('leben'), { max: x.max })),
-          x.punkte != null && h('div', { class: 'zeile' }, h('span', {}, 'Aktionspunkte'), stufen(x.punkte, `Aktionspunkte ${x.name}`, wert('punkte'), { max: R.punkte })),
+          x.punkte != null && h('div', { class: 'zeile' }, h('span', {}, 'Aktionspunkte'), stufen(x.punkte, `Aktionspunkte ${x.name}`, wert('punkte'), { max: s.punkte })),
           h('div', { class: 'zeile' }, h('span', {}, 'Beutel'), stufen(x.beutel, `Beutel ${x.name}`, wert('beutel'))),
           h('div', { class: 'zeile' }, h('span', {}, 'Loyalität', h('small', {}, 'siehst nur du')), stufen(x.loyal, `Loyalität ${x.name}`, wert('loyal'), { min: lmin, max: lmax })),
           h('div', { class: 'zeile' }, h('span', {}, 'Gold'), stufen(x.gold, `Gold ${x.name}`, wert('gold'))),

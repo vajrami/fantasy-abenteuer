@@ -1,0 +1,20 @@
+{
+  "titel": "Testwahl",
+  "karte": "",
+  "punkte": 1,
+  "taten": ["aufhelfen", "anderes"],
+  "proben": ["reden"],
+  "wahl": {
+    "frage": "Links oder rechts?",
+    "optionen": { "a": "Links", "b": "Rechts" },
+    "betroffenOptionen": { "a": "Vorne links", "b": "Vorne rechts" },
+    "leer": "a",
+    "zwang": { "option": "a", "loyalAb": 8, "text": "ZWANGSTEXT" },
+    "betroffen": { "loyalBis": 2, "sonst": "Niemand Besonderes" },
+    "zweige": { "gemischt": { "runden": 3, "rolle": { "a": "Rolle A", "b": "Rolle B" } }, "a": { "runden": 0 }, "b": { "runden": 5 } }
+  },
+  "zaehler": { "kraft": { "text": "Kraft", "offen": true, "zweig": "gemischt", "max": 99, "startNachWahl": { "option": "b", "werte": [5, 10] } } },
+  "nachrichten": [{ "id": "leise", "an": null, "art": "geheim", "text": "Leise.", "jeHeld": true, "loyalBis": 2 }],
+  "abschnitte": [],
+  "ergebnis": [{ "id": "gut", "zweig": "gemischt", "name": "Gut", "gold": 0, "text": "Gut." }]
+}

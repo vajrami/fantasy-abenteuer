@@ -66,9 +66,10 @@ export function beitreten(alt, { held: id, name, tokenHash }) {
 
 // Gezählt wird nur in den Runden, nicht beim König und nicht nach der Glocke.
 const zugZeit = (z) => z.phase === 'quest' && z.runde >= 1 && z.runde <= z.runden;
+const maxPunkte = (z) => z.punkte ?? ZAHLEN.punkte;
 // Der Zug eines Helden. In einer neuen Runde sind alle Punkte wieder da.
 const zugVon = (z, h) => (h.zug?.runde === z.runde ? h.zug
-  : { runde: z.runde, punkte: ZAHLEN.punkte, probe: false, gratis: HELDEN[h.id].gratisSchritte || 0, zurueck: [] });
+  : { runde: z.runde, punkte: maxPunkte(z), probe: false, gratis: HELDEN[h.id].gratisSchritte || 0, zurueck: [] });
 const eigene = (z, h) => (h.tokenHash ? z.helden.filter((x) => x.tokenHash === h.tokenHash) : [h]);
 // Eine zweite Figur gibt es nur, wenn kein anderer Mensch in der Runde ist.
 const darfZweite = (z, h) => z.phase !== 'ende' && eigene(z, h).length === 1
@@ -119,7 +120,7 @@ function wirf(z, zufall, id, fertigkeit, extra) {
 
 const SPIELER = {
   probe(z, id, a, inhalt, zufall) {
-    if (!Object.hasOwn(FERTIGKEITEN, a.fertigkeit)) fehler('Diese Probe gibt es nicht.');
+    if (!Object.hasOwn(FERTIGKEITEN, a.fertigkeit) || (inhalt.proben && !inhalt.proben.includes(a.fertigkeit))) fehler('Diese Probe gibt es hier nicht.');
     if (z.phase !== 'quest') fehler('Gewürfelt wird erst in der Quest.');
     const h = held(z, id);
     if (h.leben === 0) fehler('Du liegst am Boden. Jemand muss dir aufhelfen.');
@@ -135,8 +136,9 @@ const SPIELER = {
     wirke(z, inhalt.beiDrohen, null, inhalt);
   },
   // Alles, was Aktionspunkte kostet, außer Würfeln.
-  zug(z, id, a) {
+  zug(z, id, a, inhalt) {
     const h = held(z, id);
+    if (inhalt.taten && !inhalt.taten.includes(a.tat)) fehler('Das geht hier nicht.');
     if (!zugZeit(z)) fehler('Aktionspunkte gibt es erst in den Runden.');
     if (h.leben === 0) fehler('Du liegst am Boden. Jemand muss dir aufhelfen.');
     const zug = structuredClone(zugVon(z, h));
@@ -182,7 +184,7 @@ const SPIELER = {
       if (feld === 'beutel' && x.beutel < menge) fehler(`${x.name} hat die Beutel nicht mehr.`);
       x[feld] = grenze(x[feld] - menge, 0, feld === 'leben' ? x.max : 99);
     }
-    if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(ZAHLEN.punkte, zug.punkte + 1);
+    if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(maxPunkte(z), zug.punkte + 1);
     h.zug = zug;
   },
   zweite_figur(z, id, a) {
@@ -197,6 +199,11 @@ const SPIELER = {
     if (x.id === id || x.tokenHash !== held(z, id).tokenHash) fehler('Das ist nicht deine zweite Figur.');
     z.helden = z.helden.filter((y) => y !== x);
     merke(z, `${x.name} ist nicht mehr dabei.`);
+  },
+  waehlen(z, id, a) {
+    if (!z.wahl || z.wahl.zweig) fehler('Gerade gibt es nichts zu wählen.');
+    if (a.option !== 'a' && a.option !== 'b') fehler('Diese Wahl gibt es nicht.');
+    z.wahl.stimmen[held(z, id).id] = a.option;
   },
   gelegenheit(z, id, a, inhalt, zufall) {
     const g = z.gelegenheit;
@@ -242,20 +249,24 @@ const LEITER = {
   starten(z, a, inhalt) {
     if (z.phase !== 'lobby') fehler('Die Quest läuft schon.');
     if (!z.helden.length) fehler('Es ist noch kein Held dabei.');
-    z.phase = 'quest'; z.runde = 0; z.runden = (inhalt.runden || ZAHLEN.runden)[Math.min(5, figuren(z))];
+    z.phase = 'quest'; z.runde = 0;
+    // Bei einer Quest mit Wahl legt erst deren Ausgang die Runden fest.
+    z.runden = inhalt.wahl ? 0 : (inhalt.runden || ZAHLEN.runden)[Math.min(5, figuren(z))];
+    z.punkte = inhalt.punkte || ZAHLEN.punkte;
     z.helden.forEach((h) => { h.loyalStart = h.loyal; });
     merke(z, 'Die Quest beginnt.');
   },
   runde(z, a, inhalt) {
     if (z.phase !== 'quest') fehler('Gerade läuft keine Quest.');
-    z.runde = grenze(z.runde + (a.zurueck ? -1 : 1), 0, z.runden + 1);
+    if (inhalt.wahl && !z.wahl?.zweig) fehler('Erst die Wahl aufdecken.');
+    z.runde = a.zumEnde ? z.runden + 1 : grenze(z.runde + (a.zurueck ? -1 : 1), 0, z.runden + 1);
     merke(z, z.runde > z.runden ? inhalt.texte.schluss : z.runde ? `Runde ${z.runde} beginnt.` : 'Zurück beim Auftrag.');
   },
   wert(z, a, inhalt) {
     const h = held(z, a.held), menge = ganz(a.menge);
     if (a.feld === 'punkte') {
       if (!zugZeit(z)) fehler('Aktionspunkte gibt es erst in den Runden.');
-      const zug = zugVon(z, h), punkte = grenze(zug.punkte + menge, 0, ZAHLEN.punkte);
+      const zug = zugVon(z, h), punkte = grenze(zug.punkte + menge, 0, maxPunkte(z));
       h.zug = { ...zug, punkte, probe: menge > 0 ? false : zug.probe, zurueck: [] };
       return;
     }
@@ -279,7 +290,9 @@ const LEITER = {
     neueNachricht(z, { von: 'sl', an, art: a.art, text: text(a.text, 600) });
     if (!a.vorschlag) return;
     const v = [...inhalt.nachrichten, ...inhalt.gelegenheiten].find((x) => x.id === a.vorschlag) || fehler('Diesen Vorschlag gibt es nicht.');
-    if (!z.gesendet.includes(v.id)) z.gesendet.push(v.id);
+    // Nachrichten "jeHeld" gehen an mehrere: gemerkt wird dann auch, an wen.
+    const marke = v.jeHeld && an ? `${v.id}:${an}` : v.id;
+    if (!z.gesendet.includes(marke)) z.gesendet.push(marke);
     if (v.folge && an) wirke(z, v.folge, an, inhalt);
     if (z.gelegenheit?.status === 'erfolg' && inhalt.gelegenheiten.includes(v)) z.gelegenheit = null;
   },
@@ -291,6 +304,46 @@ const LEITER = {
     z.gelegenheit = { held: h.id, status: 'wartet' };
   },
   gelegenheit_schliessen(z) { z.gelegenheit = null; },
+  // Die Figur, um die es bei der Wahl geht. 'auto' nimmt die niedrigste Loyalität, '' heißt: kein Held.
+  betroffen(z, a, inhalt, zufall) {
+    const regel = inhalt.wahl?.betroffen;
+    if (!regel || z.phase !== 'quest' || z.wahl) fehler('Das geht gerade nicht.');
+    if (a.held !== 'auto') { z.betroffen = a.held ? held(z, a.held).id : ''; return; }
+    const tief = Math.min(...z.helden.map((h) => h.loyal));
+    const wer = tief <= regel.loyalBis ? z.helden.filter((h) => h.loyal === tief) : [];
+    z.betroffen = wer.length ? wer[Math.floor(zufall() * wer.length)].id : '';
+  },
+  wahl_oeffnen(z, a, inhalt) {
+    if (!inhalt.wahl || z.phase !== 'quest' || z.wahl) fehler('Das geht gerade nicht.');
+    if (inhalt.wahl.betroffen && z.betroffen == null) fehler('Lege erst fest, wen es trifft.');
+    z.wahl = { stimmen: {}, zweig: null };
+  },
+  // Wer nichts wählt, bekommt "leer". "zwang" überschreibt die Wahl ab einer Loyalität.
+  wahl_aufdecken(z, a, inhalt) {
+    const w = z.wahl;
+    if (!w || w.zweig) fehler('Es gibt nichts aufzudecken.');
+    const { leer = 'a', zwang, zweige = {} } = inhalt.wahl;
+    w.gilt = {}; w.gezwungen = [];
+    for (const h of z.helden) {
+      let option = w.stimmen[h.id] || leer;
+      if (zwang && h.loyal >= zwang.loyalAb && option !== zwang.option) { option = zwang.option; w.gezwungen.push(h.id); }
+      w.gilt[h.id] = option;
+    }
+    const alle = Object.values(w.gilt);
+    w.zweig = alle.every((x) => x === alle[0]) ? alle[0] : 'gemischt';
+    z.runde = 0; z.runden = zweige[w.zweig]?.runden || 0;
+    // Zähler, deren Startwert davon abhängt, wie viele so gewählt haben
+    for (const [id, c] of Object.entries(inhalt.zaehler)) {
+      const n = c.startNachWahl ? alle.filter((x) => x === c.startNachWahl.option).length : 0;
+      if (n) z.zaehler[id] = c.startNachWahl.werte[Math.min(n, c.startNachWahl.werte.length) - 1];
+    }
+    merke(z, 'Die Wahl ist aufgedeckt.');
+  },
+  wahl_zuruecknehmen(z, a, inhalt) {
+    if (!z.wahl || z.phase !== 'quest') fehler('Das geht gerade nicht.');
+    z.wahl = null; z.runde = 0; z.runden = 0;
+    for (const [id, c] of Object.entries(inhalt.zaehler)) if (c.startNachWahl) delete z.zaehler[id];
+  },
   entscheidung(z, a, inhalt) {
     const e = (Object.hasOwn(inhalt.entscheidungen, a.id) && inhalt.entscheidungen[a.id]) || fehler('Diese Entscheidung gibt es nicht.');
     const wer = e.gruppe ? null : held(z, a.held).id;
@@ -343,7 +396,7 @@ const LEITER = {
         entscheidungen: z.erledigt.map((x) => `${x.held ? `${z.helden.find((h) => h.id === x.held)?.name || '?'}: ` : ''}${inhalt.entscheidungen[x.id].text}`),
       });
     }
-    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null });
+    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null });
     z.helden.forEach((h) => { Object.assign(h, { leben: h.max, beutel: 0, loyalStart: h.loyal }); delete h.zug; });
   },
 };
@@ -361,11 +414,13 @@ export function anwenden(alt, rolle, aktion, inhalt, zufall = Math.random) {
 // Nur was diese Person sehen darf. Loyalität und Entscheidungen sieht nur der Spielleiter.
 export function sicht(z, rolle, inhalt) {
   const marken = inhalt.marken.map((m) => (m === 'letzte' ? z.runden : m));
+  const zweig = z.wahl?.zweig || null;
   const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
   const abladen = Object.values(inhalt.zaehler).find((c) => c.abladen)?.abladen || null;
   const kopf = {
     regeln: REGELN, questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
-    offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen).map(zaehler),
+    offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen && (!c.zweig || c.zweig === zweig)).map(zaehler),
+    punkte: maxPunkte(z), taten: inhalt.taten, nurProben: inhalt.proben,
     marken, phase: z.phase, runde: z.runde, runden: z.runden,
     ruf: z.ruf, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
   };
@@ -382,7 +437,7 @@ export function sicht(z, rolle, inhalt) {
     return {
       ...kopf, rolle, helden: z.helden.map((h) => ({ ...mitWuerfeln(h), loyal: h.loyal, loyalGrenzen: loyalGrenzen(inhalt, h) })), nachrichten: z.nachrichten,
       chronik: z.chronik || [],
-      gelegenheit: z.gelegenheit, erledigt: z.erledigt.map(({ id, held: wer, runde }) => ({ id, held: wer, runde })),
+      gelegenheit: z.gelegenheit, wahl: z.wahl || null, betroffen: z.betroffen ?? null, erledigt: z.erledigt.map(({ id, held: wer, runde }) => ({ id, held: wer, runde })),
       zaehler: Object.fromEntries(Object.entries(inhalt.zaehler).map((e) => [e[0], zaehler(e)])),
       gesendet: z.gesendet, protokoll: z.protokoll,
     };
@@ -391,12 +446,25 @@ export function sicht(z, rolle, inhalt) {
   const g = z.gelegenheit?.held === rolle ? { status: z.gelegenheit.status } : null;
   const zug = zugZeit(z) ? zugVon(z, ich) : null;
   const post = (h) => z.nachrichten.filter((n) => n.von === 'sl' && (!n.an || n.an === h.id) && !n.gelesen.includes(h.id)).length;
+  // Vor dem Aufdecken sieht jeder nur die eigene Wahl, von Zwang erfährt man erst danach.
+  const meineWahl = () => {
+    const w = z.wahl, q = inhalt.wahl;
+    if (!w || !q) return null;
+    const texte = (hid) => (hid === z.betroffen && q.betroffenOptionen) || q.optionen;
+    return {
+      frage: q.frage, optionen: texte(rolle), meine: w.stimmen[rolle] || null, zweig: w.zweig,
+      alle: w.zweig && z.helden.filter((h) => w.gilt[h.id]).map((h) => ({ id: h.id, name: h.name, text: texte(h.id)[w.gilt[h.id]] })),
+      gezwungen: w.zweig && w.gezwungen.includes(rolle) ? q.zwang.text : null,
+      rolle: (w.zweig && q.zweige?.[w.zweig]?.rolle?.[w.gilt[rolle]]) || null,
+    };
+  };
+  const ruft = (h) => (z.gelegenheit?.held === h.id && z.gelegenheit.status === 'wartet') || (!!z.wahl && !z.wahl.zweig && !z.wahl.stimmen[h.id]);
   return {
-    ...kopf, rolle, ich: mitWuerfeln(ich), helden: z.helden.map(offen), gelegenheit: g,
+    ...kopf, rolle, wahl: meineWahl(), ich: mitWuerfeln(ich), helden: z.helden.map(offen), gelegenheit: g,
     zug: zug && { punkte: zug.punkte, probe: zug.probe, gratis: zug.gratis, letzte: zug.zurueck.at(-1)?.tat || null },
     // Die Figuren auf diesem Handy (zwei, wenn jemand allein spielt)
     meine: eigene(z, ich).map((h) => ({
-      id: h.id, name: h.name, post: post(h), ruft: z.gelegenheit?.held === h.id && z.gelegenheit.status === 'wartet',
+      id: h.id, name: h.name, post: post(h), ruft: ruft(h),
     })),
     zweite: darfZweite(z, ich)
       ? Object.entries(HELDEN).filter(([hid]) => hid !== rolle && (z.helden.find((x) => x.id === hid)?.frei ?? true))
