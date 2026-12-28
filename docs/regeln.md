@@ -15,7 +15,10 @@ Jeder Held hat 3 Aktionspunkte. 1 Punkt kostet jeweils:
 
 Waren alle dran, beginnt die nächste Runde.
 
-Die App zählt die Punkte in den Runden mit (nicht beim König und nicht nach der Glocke). Wo die Figuren stehen, weiß sie nicht: Ob zwei auf demselben Feld sind, prüft der Tisch.
+Die App zählt die Punkte in den Runden mit (nicht beim König und nicht nach der Glocke).
+
+**Laufen:** Jeder zieht seine Figur selbst. Am Handy stehen unter „Dein Zug“ die Orte, die einen Weg entfernt sind. Ein Tipp kostet den Punkt und bewegt die Figur auf dem Spielfeld. Alle beginnen beim Karren. Der Spielleiter kann Figuren weiterhin frei setzen; dann gilt der nächste Ort.
+Liegt man laut Karte nicht beim Karren, fragt die App vor dem Abladen nach. Sie verbietet es nicht.
 - Der Schurke läuft einmal pro Zug gratis. Der Heiler heilt 3 Leben für 1 Punkt, auch sich selbst.
 - Vertippt? Alles außer dem Würfeln kann man in derselben Runde zurücknehmen.
 - Der Spielleiter sieht, wer noch Punkte hat, und kann sie ändern.
@@ -32,7 +35,7 @@ Alle Zahlen in diesen Regeln sind der Standard. Der Spielleiter kann sie für se
 Wer als einziger Mensch mit dem Spielleiter spielt, kann auf seinem Handy eine zweite Figur dazunehmen und oben zwischen beiden wechseln. Jede Figur hat eigene Werte, Punkte, Post und Loyalität.
 
 ## Probe
-So viele W6 wie der Wert des Helden. Jede 4, 5 oder 6 ist ein Erfolg. Für jeden anderen Helden auf dem Feld gibt es 1 Würfel dazu, höchstens 2.
+So viele W6 wie der Wert des Helden. Jede 4, 5 oder 6 ist ein Erfolg. Für jeden anderen Helden auf dem Feld gibt es 1 Würfel dazu, höchstens 2. Weitere Würfel dazu oder weniger gibt es nur, wenn ein Brief oder der Spielleiter es sagt.
 Drohen kostet die Gruppe 1 Ruf, auch wenn es klappt. Das zieht die App selbst ab.
 
 ## Werte

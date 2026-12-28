@@ -15,8 +15,10 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Gemeinsames Spielfeld (auch für großen Bildschirm): Spielleiter setzt Figuren, Zeichen und Aushang (nach Änderungen am Server die Edge Function neu hochladen)
 - [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
 - [x] Stimmung: Musik, Kulissen und Geräusche (Spielleiter steuert, großer Bildschirm spielt), Stimmungsbilder auf Startseite, Lobby und Spielfeld (nach dem Merge die Edge Function neu hochladen)
+- [x] Funde aus dem Spieltest Quest 1: Helden laufen selbst, ein Tipp bucht Zähler und Beutel, Erinnerung an Gegenschläge, „Wo sind die Helden?“, kleine Anzeigefehler (noch nicht veröffentlicht)
 
 ## Als Nächstes
+- [ ] Spieltest-Stand übernehmen, Server neu hochladen und die Quest-Zeilen `inhalt`, `quest-2`, `quest-3` aus den Projektdateien aktualisieren
 - [ ] Ton einmal anhören und auf echtem Handy und Fernseher prüfen
 - [ ] Webseite veröffentlichen
 - [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, 8 Beutel
@@ -24,7 +26,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [ ] Testspiel für Quest 2 (Inhalt: Projektdateien `quest-2/inhalt-spielleiter.json`, Zeile `quest-2`)
 
 ## Später
-- [ ] Helden ziehen ihre Figur selbst; Orte als Felder, damit die App prüfen kann, wer auf demselben Feld steht
+- [ ] Die App zählt selbst, wer auf demselben Feld steht (Helferwürfel automatisch)
 
 ## Entscheidungen
 - Mit Spielleiter, 1 bis 5 Helden, jeder am eigenen Handy (28.12.2026)

@@ -1,5 +1,5 @@
 import { erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
-import { spielfeld, szene } from './ansicht-brett.js';
+import { aushang, spielfeld, szene } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
 export const ungelesen = (s) => s.nachrichten.filter((n) => n.von === 'sl' && !n.gelesen).length;
@@ -37,12 +37,14 @@ export function spielerAnsicht(s, app) {
     const menge = Math.min(Math.max(1, merk.geben || 1), ich.beutel);
     return h('section', { class: 'blatt' },
       h('div', { class: 'zeile' }, h('h2', {}, 'Dein Zug'), punktbild(zug.punkte, s.punkte)),
-      h('p', {}, unten ? 'Du liegst am Boden.' : `Noch ${punkteText(zug.punkte)}. Tippe an, was du am Tisch tust.`),
+      ich.ort && h('p', {}, h('b', {}, `Du bist hier: ${s.orte[ich.ort]}`)),
+      h('p', {}, unten ? 'Du liegst am Boden.' : `Noch ${punkteText(zug.punkte)}. Tippe an, was du tust.`),
       h('div', { class: 'taten' },
-        geht('schritt') && tat(taten.schritt, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt' }, unten || (!zug.punkte && !zug.gratis)),
+        geht('schritt') && (zug.nach?.length ? zug.nach.map((ort) => tat(`Nach: ${s.orte[ort]}`, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt', nach: ort }, unten || (!zug.punkte && !zug.gratis)))
+          : tat(taten.schritt, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt' }, unten || (!zug.punkte && !zug.gratis))),
         geht('rasten') && tat(taten.rasten, `${R.rast} Leben zurück`, { tat: 'rasten' }, leer || ich.leben === ich.max),
         geht('aufhelfen') && andere.filter((x) => !x.leben).map((x) => tat(`${x.name} aufhelfen`, punkteText(1), { tat: 'aufhelfen', ziel: x.id })),
-        geht('heilen') && ich.heilt && s.helden.filter((x) => x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
+        geht('heilen') && ich.heilt > 0 && s.helden.filter((x) => x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
         geht('anderes') && tat(taten.anderes, punkteText(1), { tat: 'anderes' })),
       geht('geben') && ich.beutel > 0 && andere.length > 0 && !unten && h('details', { id: 'geben' }, h('summary', {}, 'Beutel weitergeben (1 Punkt)'),
         h('div', { class: 'zeile' }, h('span', {}, 'Wie viele?'), stufen(menge, 'Beutel zum Weitergeben', (d) => { merk.geben = menge + d; app.zeichne(); }, { min: 1, max: ich.beutel })),
@@ -64,6 +66,17 @@ export function spielerAnsicht(s, app) {
       w.gezwungen && h('p', { class: 'warnung' }, w.gezwungen),
       h('ul', { class: 'liste' }, w.alle.map((x) => h('li', {}, `${x.name}: ${x.text}`))),
       w.rolle && h('p', {}, w.rolle));
+  };
+
+  // Steht man laut Karte woanders, fragt die App nach, bevor Beutel abgeladen werden.
+  const abladeknopf = () => {
+    if (!(ich.beutel > 0 && s.abladen && s.phase === 'quest' && s.runde <= s.runden)) return null;
+    const weg = ich.ort && ich.ort !== 'karren';
+    const lege = () => { merk.abladen = false; tu({ typ: 'abladen' }); };
+    if (!weg || !merk.abladen) return knopf(`${ich.beutel} Beutel ${s.abladen} legen`, weg ? () => { merk.abladen = true; app.zeichne(); } : lege, 'zweit');
+    return h('div', { class: 'nachfrage' },
+      h('p', { class: 'warnung' }, `Laut Karte bist du hier: ${s.orte[ich.ort]}. Stehst du wirklich am Karren?`),
+      h('div', { class: 'knoepfe' }, knopf('Ja, abladen', lege, 'zweit'), knopf('Nein', () => { merk.abladen = false; app.zeichne(); }, 'leise')));
   };
 
   const zweite = () => {
@@ -98,6 +111,7 @@ export function spielerAnsicht(s, app) {
     held: () => [
       wahlblatt(),
       gelegenheit(),
+      aushang(s),
       s.phase === 'lobby' && szene(s.karte),
       s.phase === 'lobby' && h('p', { class: 'hinweis' }, 'Du bist dabei. Sobald alle da sind, startet der Spielleiter die Quest.'),
       s.ergebnis && h('section', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`),
@@ -108,7 +122,7 @@ export function spielerAnsicht(s, app) {
         h('div', { class: 'zeile' }, herzen(ich.leben, ich.max), selbst && stufen(ich.leben, 'Leben', (menge) => tu({ typ: 'leben', menge }), { max: ich.max })),
         ich.leben === 0 && h('p', { class: 'warnung' }, `Du liegst am Boden. Hilft dir jemand auf, stehst du mit ${R.aufstehen} Leben wieder auf.`),
         (s.abladen || ich.beutel > 0) && h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, zeichen('beutel'), 'Beutel bei dir'), selbst ? stufen(ich.beutel, 'Beutel', (menge) => tu({ typ: 'beutel', menge })) : h('b', {}, String(ich.beutel))),
-        ich.beutel > 0 && s.abladen && s.phase === 'quest' && s.runde <= s.runden && knopf(`${ich.beutel} Beutel ${s.abladen} legen`, () => tu({ typ: 'abladen' }), 'zweit'),
+        abladeknopf(),
         h('dl', {}, h('dt', {}, 'Vorteil'), h('dd', {}, ich.vorteil), h('dt', {}, 'Gold'), h('dd', {}, String(ich.gold)),
           ich.loyal != null && [h('dt', {}, 'Loyalität'), h('dd', {}, `${ich.loyal} von 10`)])),
       s.phase === 'lobby' && s.meine.length > 1 && s.meine.filter((m) => m.id !== ich.id).map((m) => knopf(`${m.name} wieder abgeben`, () => tu({ typ: 'figur_abgeben', held: m.id }), 'leise')),
@@ -134,20 +148,26 @@ export function spielerAnsicht(s, app) {
         knopf('Flüstern', async () => { if (await tu({ typ: 'fluestern', text: merk.texte.fluestern || '' })) { merk.texte.fluestern = ''; app.zeichne(); } }, 'zweit')),
     ],
     proben: () => {
-      const extra = merk.extra || 0;
+      // Helfer und Bonus stehen getrennt, damit niemand mehr Helfer zählt als erlaubt.
+      const helfer = Math.min(merk.helfer || 0, R.helferMax), bonus = merk.extra || 0;
+      const extra = Math.min(4, Math.max(-3, helfer + bonus));
+      const vor = (n) => (n > 0 ? `+${n}` : String(n));
       const letzte = s.proben.at(-1);
       const verbraucht = s.zug && (s.zug.probe || !s.zug.punkte);
       const zu = s.phase !== 'quest' || ich.leben === 0 || verbraucht;
       return [
         gelegenheit(),
+        s.gelegenheit?.status === 'wartet' && h('p', { class: 'hinweis' }, 'Deine normalen Proben kommen danach wieder.'),
         letzte && h('section', { class: 'blatt' }, h('h2', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
-        h('section', {}, h('h2', {}, 'Probe würfeln'), h('p', {}, `Jeder Würfel ab ${R.erfolgAb} ist ein Erfolg. Eine Probe kostet 1 Aktionspunkt, höchstens eine pro Zug.`),
+        s.gelegenheit?.status !== 'wartet' && h('section', {}, h('h2', {}, 'Probe würfeln'), h('p', {}, `Jeder Würfel ab ${R.erfolgAb} ist ein Erfolg. Eine Probe kostet 1 Aktionspunkt, höchstens eine pro Zug.`),
           s.zug && h('div', { class: 'zeile' }, h('span', {}, `Noch ${punkteText(s.zug.punkte)}`), punktbild(s.zug.punkte, s.punkte)),
-          h('div', { class: 'zeile' }, h('span', {}, 'Würfel dazu', h('small', {}, `1 ${s.texte.helfer}, höchstens ${R.helferMax}`)),
-            stufen(extra, 'Würfel dazu', (d) => { merk.extra = extra + d; app.zeichne(); }, { min: -3, max: 4, anzeige: extra > 0 ? `+${extra}` : String(extra) })),
+          h('div', { class: 'zeile' }, h('span', {}, 'Helfer', h('small', {}, `1 Würfel ${s.texte.helfer}, höchstens ${R.helferMax}`)),
+            stufen(helfer, 'Helfer', (d) => { merk.helfer = helfer + d; app.zeichne(); }, { max: R.helferMax, anzeige: vor(helfer) })),
+          h('div', { class: 'zeile' }, h('span', {}, 'Bonus oder Abzug', h('small', {}, 'nur wenn ein Brief oder der Spielleiter es sagt')),
+            stufen(bonus, 'Bonus oder Abzug', (d) => { merk.extra = bonus + d; app.zeichne(); }, { min: -3, max: 2, anzeige: vor(bonus) })),
           h('div', { class: 'proben' }, Object.entries(fertigkeiten).filter(([id]) => geprueft(id)).map(([id, name]) => {
             const n = Math.max(1, ich.wuerfel[id] + extra);
-            return h('button', { type: 'button', disabled: zu, onclick: async () => { if (await tu({ typ: 'probe', fertigkeit: id, extra })) { merk.extra = 0; app.zeichne(true); } } },
+            return h('button', { type: 'button', disabled: zu, onclick: async () => { if (await tu({ typ: 'probe', fertigkeit: id, extra })) { merk.extra = 0; merk.helfer = 0; app.zeichne(true); } } },
               h('b', {}, name), h('span', {}, `${n} Würfel`), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
           })),
           zu && h('p', { class: 'hinweis' }, ich.leben === 0 ? 'Du liegst am Boden und kannst nicht würfeln.'
@@ -157,6 +177,7 @@ export function spielerAnsicht(s, app) {
       ];
     },
     dorf: () => [
+      aushang(s),
       s.karte && spielfeld(s, app.karte),
       s.karte && h('p', { class: 'hinweis' }, s.texte.kartenHinweis),
       s.karte && h('details', { id: 'regeln' }, h('summary', {}, 'Dein Zug kurz erklärt'), h('p', {}, `Du hast ${s.punkte} Aktionspunkte. 1 Punkt kostet jeweils:`),

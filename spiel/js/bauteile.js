@@ -97,7 +97,8 @@ export function zeitleiste(s) {
   return h('div', { class: 'zeit' }, h('span', {}, jetzt), h('ol', { 'aria-hidden': 'true' },
     Array.from({ length: s.runden }, (_, i) => i + 1).map((r) => h('li', {
       class: [r < s.runde ? 'vorbei' : r === s.runde ? 'jetzt' : '', s.marken.includes(r) ? 'marke' : ''].join(' '),
-    }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))));
+    }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))),
+    s.marken.some((r) => r > s.runde) && h('small', { class: 'legende' }, '! heißt: In dieser Runde passiert etwas.'));
 }
 export const punktbild = (punkte, max = R.punkte) => h('span', { class: 'ap', role: 'img', 'aria-label': `${punkte} von ${max} Aktionspunkten` },
   Array.from({ length: max }, (_, i) => h('i', { class: i < punkte ? 'an' : null })));
