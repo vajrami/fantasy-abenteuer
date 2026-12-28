@@ -1,5 +1,5 @@
 import { erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
-import { spielfeld } from './ansicht-brett.js';
+import { spielfeld, szene } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
 export const ungelesen = (s) => s.nachrichten.filter((n) => n.von === 'sl' && !n.gelesen).length;
@@ -98,6 +98,7 @@ export function spielerAnsicht(s, app) {
     held: () => [
       wahlblatt(),
       gelegenheit(),
+      s.phase === 'lobby' && szene(s.karte),
       s.phase === 'lobby' && h('p', { class: 'hinweis' }, 'Du bist dabei. Sobald alle da sind, startet der Spielleiter die Quest.'),
       s.ergebnis && h('section', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`),
         h('p', {}, s.ergebnis.gold ? `Du bekommst ${s.ergebnis.gold} Gold.` : 'Diesmal gibt es kein Gold.')),

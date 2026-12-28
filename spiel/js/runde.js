@@ -3,6 +3,8 @@ import { ersetze, h, knopf, setzeRegeln, wappen, zeichen } from './bauteile.js';
 import { SPIEL } from './config.js';
 import * as spieler from './ansicht-spieler.js';
 import * as leiter from './ansicht-leiter.js';
+import { szene } from './ansicht-brett.js';
+import { tonanlage } from './klang.js';
 
 const PLATZ = 'koenig-platz';
 
@@ -18,6 +20,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   document.title = SPIEL.name;
   // Jede Quest hat ihre Karte. Sie wird einmal geladen und gemerkt.
   const karten = {};
+  const ton = tonanlage(); // nur der Spielleiter schaltet sie ein
   function karte(name) {
     if (!(name in karten)) { karten[name] = ''; ladeKarte(name).then((svg) => { karten[name] = svg; zeichne(); }, () => { delete karten[name]; }); }
     return karten[name];
@@ -58,6 +61,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   }
   function verlasse(fehler = '') {
     start = { ...start, seite: 'code', code: platz?.code || '', fehler, raum: null, held: null };
+    ton.schalte(false);
     platz = null; stand = null; inhalt = null; merk = neuesMerk(); schreib(null); zeichne(true);
   }
   // Neuer Stand vom Server: nicht mitten in einen Fingertipp hinein zeichnen, sonst geht er verloren.
@@ -135,7 +139,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   const formular = (arbeit, ...kinder) => h('form', { class: 'blatt', onsubmit: (e) => { e.preventDefault(); versuche(arbeit); } }, kinder, start.fehler && h('p', { class: 'warnung', role: 'alert' }, start.fehler));
 
   function startseite() {
-    const titel = h('header', { class: 'titel' }, zeichen('krone'), h('h1', {}, SPIEL.name), h('p', {}, SPIEL.untertitel));
+    const titel = h('header', { class: 'titel' }, zeichen('krone'), h('h1', {}, SPIEL.name), h('p', {}, SPIEL.untertitel), szene());
     if (start.seite === 'leiter') {
       return [titel, h('main', {}, formular(async () => {
         const art = start.code.trim() ? 'leitung_uebernehmen' : 'raum_anlegen';
@@ -157,7 +161,9 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
       start.raum = await sende({ art: 'raum_ansehen', code: start.code }); start.seite = 'held'; start.held = null;
     }, h('h2', {}, 'Mitspielen'), feld('code', 'Raumcode vom Spielleiter', { maxlength: 5, class: 'codefeld', autocapitalize: 'characters', required: true }), h('button', { class: 'haupt' }, 'Weiter')),
     knopf('Ich bin der Spielleiter', () => { start.seite = 'leiter'; start.code = ''; start.fehler = ''; zeichne(true); }, 'leise'),
-    zeigeBrett && knopf('Spielfeld auf großem Bildschirm zeigen', () => zeigeBrett(start.code.trim()), 'leise'))];
+    zeigeBrett && knopf('Spielfeld auf großem Bildschirm zeigen', () => zeigeBrett(start.code.trim()), 'leise'),
+    h('p', { class: 'quellen' }, 'Symbole in den Bildern: ', h('a', { href: 'https://game-icons.net', target: '_blank', rel: 'noopener' }, 'game-icons.net'), ' (Lorc, Delapouite und weitere), ',
+      h('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY 3.0')))];
   }
 
   // Adresse, unter der alle das Spielfeld sehen können (nur lesen).
@@ -185,9 +191,10 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
       const s = stand.sicht, istSL = s.rolle === 'sl', { TABS } = istSL ? leiter : spieler;
       setzeRegeln(s.regeln);
       merk.tab ||= TABS[0][0];
+      if (istSL) ton.stelle(s.brett.klang, s.proben.at(-1));
       if (istSL && merk.tab === 'post') merk.fluesternGesehen = leiter.fluestern(s).at(-1)?.nr || 0;
       const neu = istSL ? leiter.fluestern(s).filter((n) => n.nr > merk.fluesternGesehen).length : spieler.ungelesen(s);
-      const app = { tu, wechsle, merk, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink, kopiereBrettLink, brettAdresse, melde };
+      const app = { tu, wechsle, merk, ton, inhalt, karte: s.karte ? karte(s.karte) : '', code: platz.code, zeichne, kopiereLink, kopiereBrettLink, brettAdresse, melde };
       setze(
         ohneNetz ? h('p', { class: 'ohne-netz', role: 'status' }, 'Keine Verbindung. Ich versuche es weiter …') : '',
         ...(istSL ? leiter.leiterAnsicht(s, app) : spieler.spielerAnsicht(s, app)),
@@ -204,5 +211,5 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
 
   zeichne(true);
   hole();
-  return () => { zuEnde = true; clearTimeout(uhr); };
+  return () => { zuEnde = true; ton.schalte(false); clearTimeout(uhr); };
 }

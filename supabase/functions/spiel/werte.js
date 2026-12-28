@@ -34,6 +34,13 @@ export const HELDEN = {
 
 // Zeichen, die der Spielleiter auf das Spielfeld setzen kann
 export const BRETTZEICHEN = { gegner: 'Gegner', person: 'Person', ding: 'Sache', ziel: 'Ziel' };
+// Musik, Kulissen und Geräusche des Spielleiters. Zu jedem Namen gibt es spiel/klang/<name>.mp3.
+export const KLAENGE = {
+  musik: { unterwegs: 'Unterwegs', hof: 'Am Hof', gefahr: 'Gefahr', ruhe: 'Ruhe' },
+  kulisse: { regen: 'Regen', wind: 'Wind', feuer: 'Lagerfeuer', nacht: 'Nacht' },
+  geraeusch: { klopfen: 'Klopfen', tuer: 'Tür', schritte: 'Schritte', klinge: 'Klinge', glocke: 'Glocke', muenzen: 'Münzen', buch: 'Buch', wuerfel: 'Würfel' },
+  lautMax: 5, lautStart: 3,
+};
 export const FERTIGKEITEN = { reden: 'Reden', drohen: 'Drohen', wahrnehmung: 'Wahrnehmung', kampf: 'Kampf' };
 export const ARTEN = {
   geheim: ['Geheim', 'Behalte das für dich.'],
@@ -44,4 +51,4 @@ export const TATEN = { schritt: 'Schritt', rasten: 'Rasten', aufhelfen: 'Aufhelf
 
 // Die Handys der Helden bekommen nichts über die Loyalität.
 const { loyalStart, loyalMax, ...offen } = ZAHLEN;
-export const REGELN = { ...offen, ...NAMEN, fertigkeiten: FERTIGKEITEN, arten: ARTEN, taten: TATEN, zeichen: BRETTZEICHEN };
+export const REGELN = { ...offen, ...NAMEN, fertigkeiten: FERTIGKEITEN, arten: ARTEN, taten: TATEN, zeichen: BRETTZEICHEN, klaenge: KLAENGE };

@@ -35,6 +35,9 @@ tests/                       node --test
 | Was der Spielleiter einstellen kann (Grenzen, Stufen, Schalter) | `supabase/functions/spiel/einstellungen.js` |
 | Neuer Held | dazu Symbol in `bauteile.js` und Farbe in `runde.css` |
 | Geschichte, Zähler, Ergebnis einer Quest | Quest-Inhalt, siehe `docs/quests.md` |
+| Musik, Kulissen, Geräusche (Liste) | `werte.js` (`KLAENGE`), Dateien in `spiel/klang/` aus `tools/klang.py`, Abspielen in `spiel/js/klang.js` |
+| Stimmungsbilder | `tools/bilder.py` |
+| Quellen und Lizenzen | `spiel/QUELLEN.md` |
 | Farben, Schriften | `spiel/css/runde.css`, ganz oben |
 | Name des Spiels | `spiel/js/config.js` |
 

@@ -13,8 +13,10 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Nachrichten: Hinweis auf ungelesene Post auf jeder Seite, Tippen wird beim Neuzeichnen nicht mehr unterbrochen, Empfänger steht auf dem Sendeknopf, Nachrichten auf Pergament (nur Webseite, Server unverändert)
 - [x] Gemeinsames Spielfeld (auch für großen Bildschirm): Spielleiter setzt Figuren, Zeichen und Aushang (nach Änderungen am Server die Edge Function neu hochladen)
 - [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
+- [x] Stimmung: Musik, Kulissen und Geräusche (Spielleiter steuert, großer Bildschirm spielt), Stimmungsbilder auf Startseite, Lobby und Spielfeld (nach dem Merge die Edge Function neu hochladen)
 
 ## Als Nächstes
+- [ ] Ton einmal anhören und auf echtem Handy und Fernseher prüfen
 - [ ] Webseite veröffentlichen
 - [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, 8 Beutel
 - [ ] Testspiel für Quest 3 und 4 (Inhalt: Projektdateien `quest-3/` und `quest-4/`, Zeilen `quest-3` und `quest-4`)

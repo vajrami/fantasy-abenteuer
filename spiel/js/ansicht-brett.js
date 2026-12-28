@@ -1,7 +1,8 @@
 // Das gemeinsame Spielfeld: Karte mit Figuren und Zeichen, dazu ein Aushang des Spielleiters.
 // Drei Nutzer: der große Bildschirm (nur schauen), der Spielleiter (lenkt) und die Helden (Reiter "Dorf").
 // Hier kommt nur an, was alle sehen dürfen.
-import { gruppenleiste, h, herzen, knopf, R, setzeRegeln, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { gruppenleiste, h, herzen, knopf, R, setzeRegeln, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { tonanlage } from './klang.js';
 
 // Wer auf demselben Fleck steht, rückt nebeneinander, damit keiner den anderen verdeckt.
 function verteile(steine) {
@@ -30,6 +31,25 @@ export function spielfeld(s, karte, { tippe, gewaehlt } = {}) {
   }
   return h('div', { class: `feld${tippe ? ' lenkbar' : ''}${gewaehlt ? ' mit-wahl' : ''}` }, grund, steine.map((p) =>
     h('div', { class: 'stein', role: 'img', 'aria-label': p.titel, style: `left:${(p.x + p.dx) / 10}%;top:${(p.y + p.dy) / 10}%` }, p.bild, p.text && h('small', {}, p.text))));
+}
+
+// Stimmungsbild passend zur Karte der Quest, ohne Karte die Burg.
+export const szene = (karte) => h('img', { class: 'szene', src: `bilder/szene-${(karte || 'burg').replace('.svg', '')}.svg`, alt: '', onerror: (e) => e.target.remove() });
+
+// Spielleiter: Musik, Kulisse und Geräusche. Sie klingen auf dem großen Bildschirm (dort "Ton einschalten") und auf Wunsch hier.
+function klangpult(s, app) {
+  const { tu, ton } = app, klaenge = R.klaenge;
+  if (!klaenge) return null; // der Server ist noch alt
+  const k = { musik: '', kulisse: '', laut: klaenge.lautStart, ...s.brett.klang };
+  const reihe = (art, titel) => h('fieldset', {}, h('legend', {}, titel), [['', 'Aus'], ...Object.entries(klaenge[art])].map(([id, name]) =>
+    knopf(name, () => tu({ typ: 'brett_klang', [art]: id }), 'wahl', { 'aria-pressed': String(k[art] === id) })));
+  return h('section', { class: 'blatt' }, h('h2', {}, 'Musik und Geräusche'),
+    reihe('musik', 'Musik'), reihe('kulisse', 'Kulisse'),
+    h('fieldset', {}, h('legend', {}, 'Geräusch'), Object.entries(klaenge.geraeusch).map(([id, name]) => knopf(name, () => tu({ typ: 'brett_klang', geraeusch: id })))),
+    h('div', { class: 'zeile' }, h('span', {}, 'Lautstärke'), stufen(k.laut, 'Lautstärke', (menge) => tu({ typ: 'brett_klang', laut: k.laut + menge }), { min: 1, max: klaenge.lautMax })),
+    knopf('Alles still', () => tu({ typ: 'brett_klang', musik: '', kulisse: '' }), 'zweit'),
+    knopf(ton.an ? 'Auf diesem Handy: an' : 'Auf diesem Handy: aus', () => { ton.schalte(!ton.an); app.zeichne(); }, 'wahl', { 'aria-pressed': String(ton.an) }),
+    h('small', {}, 'Am großen Bildschirm einmal „Ton einschalten“ antippen. Ohne großen Bildschirm schalte den Ton hier an.'));
 }
 
 const aushang = (s) => s.brett.text && h('section', { class: 'blatt ruf-auf' }, h('p', { class: 'aushang' }, s.brett.text));
@@ -70,6 +90,7 @@ export function brettLeitung(s, app) {
       s.helden.length ? h('div', { class: 'auswahl' }, s.helden.map((x) => chip(`held:${x.id}`, wappen(x.id), x.name))) : h('p', { class: 'hinweis' }, 'Noch ist kein Held da.'),
       s.brett.zeichen.length > 0 && h('div', { class: 'auswahl' }, s.brett.zeichen.map((z) => chip(`zeichen:${z.nr}`, zeichen(z.art), z.name || R.zeichen[z.art]))),
       liegt && knopf('Von der Karte nehmen', weg, 'zweit')),
+    klangpult(s, app),
     s.karte && h('section', { class: 'blatt' }, h('h2', {}, 'Neues Zeichen'),
       h('div', { class: 'auswahl' }, Object.entries(R.zeichen).map(([id, n]) => h('button', { type: 'button', 'aria-pressed': String(brett.art === id), onclick: () => { brett.art = id; app.zeichne(); } }, zeichen(id), h('span', {}, n)))),
       h('label', { for: 'zeichenname' }, 'Name (darf leer sein)'),
@@ -92,6 +113,7 @@ export function brettLeitung(s, app) {
 // --- Großer Bildschirm: fragt regelmäßig nach und zeigt nur an ---
 export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 2000 }) {
   let stand = null, meldung = '', uhr, zuEnde = false, sperre = null;
+  const ton = tonanlage();
   const karten = {};
   function karte(name) {
     if (!(name in karten)) { karten[name] = ''; ladeKarte(name).then((svg) => { karten[name] = svg; zeichne(); }, () => { delete karten[name]; }); }
@@ -130,15 +152,19 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
       return;
     }
     setzeRegeln(s.regeln);
+    ton.stelle(s.brett.klang, s.proben.at(-1));
     const letzte = s.proben.at(-1);
     const svg = s.karte ? karte(s.karte) : '';
     wurzel.replaceChildren(
       meldung ? h('p', { class: 'ohne-netz', role: 'status' }, meldung) : '',
-      h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`), knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
+      h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`),
+        R.klaenge && knopf(ton.an ? 'Ton ausschalten' : 'Ton einschalten', () => { ton.schalte(!ton.an); zeichne(); }, 'leise'),
+        knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
       h('main', {},
         s.karte && h('div', { class: 'buehne' }, spielfeld(s, svg)),
         h('div', { class: 'daneben' },
           h('section', {},
+            szene(s.karte),
             aushang(s),
             s.ergebnis && h('div', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`)),
             letzte && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
@@ -147,5 +173,5 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
     );
   }
   bleibWach(); zeichne(); hole();
-  return () => { zuEnde = true; clearTimeout(uhr); document.removeEventListener('visibilitychange', sichtbar); sperre?.release().catch(() => {}); };
+  return () => { zuEnde = true; ton.schalte(false); clearTimeout(uhr); document.removeEventListener('visibilitychange', sichtbar); sperre?.release().catch(() => {}); };
 }
