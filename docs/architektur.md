@@ -39,7 +39,8 @@ tests/                       node --test
 | Musik, Kulissen, Geräusche (Liste) | `werte.js` (`KLAENGE`), Dateien in `spiel/klang/` aus `tools/klang.py`, Abspielen in `spiel/js/klang.js` |
 | Stimmungsbilder | `tools/bilder.py` |
 | Quellen und Lizenzen | `spiel/QUELLEN.md` |
-| Farben, Schriften | `spiel/css/runde.css`, ganz oben |
+| Farben, Schriften | `spiel/css/runde.css`, ganz oben (nach Farbänderungen `python3 tools/rahmen.py`) |
+| Rahmen, Knöpfe, Siegel, Risskanten | `tools/rahmen.py` |
 | Name des Spiels | `spiel/js/config.js` |
 
 Die Handys bekommen die Zahlen und Namen vom Server. Nach Änderungen unter `supabase/` muss die Edge Function neu hochgeladen werden.

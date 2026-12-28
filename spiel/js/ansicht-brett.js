@@ -52,7 +52,7 @@ function klangpult(s, app) {
     h('small', {}, 'Am großen Bildschirm einmal „Ton einschalten“ antippen. Ohne großen Bildschirm schalte den Ton hier an.'));
 }
 
-const aushang = (s) => s.brett.text && h('section', { class: 'blatt ruf-auf' }, h('p', { class: 'aushang' }, s.brett.text));
+const aushang = (s) => s.brett.text && h('section', { class: 'brief' }, h('p', { class: 'aushang' }, s.brett.text));
 
 // Kleiner Knopf unter Vorlesetexten: den Text für alle auf das Spielfeld hängen.
 export function zeigeKnopf(s, app, text) {

@@ -42,7 +42,7 @@ export function spielerAnsicht(s, app) {
         geht('schritt') && tat(taten.schritt, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt' }, unten || (!zug.punkte && !zug.gratis)),
         geht('rasten') && tat(taten.rasten, `${R.rast} Leben zurück`, { tat: 'rasten' }, leer || ich.leben === ich.max),
         geht('aufhelfen') && andere.filter((x) => !x.leben).map((x) => tat(`${x.name} aufhelfen`, punkteText(1), { tat: 'aufhelfen', ziel: x.id })),
-        geht('heilen') && ich.heilt && s.helden.filter((x) => x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
+        geht('heilen') && ich.heilt > 0 && s.helden.filter((x) => x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
         geht('anderes') && tat(taten.anderes, punkteText(1), { tat: 'anderes' })),
       geht('geben') && ich.beutel > 0 && andere.length > 0 && !unten && h('details', { id: 'geben' }, h('summary', {}, 'Beutel weitergeben (1 Punkt)'),
         h('div', { class: 'zeile' }, h('span', {}, 'Wie viele?'), stufen(menge, 'Beutel zum Weitergeben', (d) => { merk.geben = menge + d; app.zeichne(); }, { min: 1, max: ich.beutel })),
