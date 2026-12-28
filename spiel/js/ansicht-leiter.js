@@ -76,7 +76,7 @@ export function leiterAnsicht(s, app) {
   };
 
   // Woran die App erinnert, z. B. an den Gegenschlag im Kampf.
-  const erinnerungen = (platz) => (s.phase !== 'quest' ? [] : inhalt.erinnerungen).filter((e) => (!platz || e.platz === platz)
+  const erinnerungen = (platz) => ((s.phase === 'quest' && inhalt.erinnerungen) || []).filter((e) => (!platz || e.platz === platz)
     && Object.entries(e.ab || {}).every(([id, n]) => s.zaehler[id].stand >= n)
     && !(e.bisZiel && s.zaehler[e.bisZiel].stand >= s.zaehler[e.bisZiel].ziel)
     && !s.erledigt.some((x) => e.nichtNach?.includes(x.id))).map((e) => {
