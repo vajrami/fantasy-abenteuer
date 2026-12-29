@@ -29,7 +29,7 @@ export function spielerAnsicht(s, app) {
 
   const zugblatt = () => {
     const zug = s.zug;
-    if (!zug) return null;
+    if (!zug || s.ohneZug) return null;
     const unten = ich.leben === 0;
     const leer = unten || !zug.punkte;
     const tat = (name, mehr, aktion, aus = leer) => h('button', { type: 'button', disabled: aus, onclick: () => tu({ typ: 'zug', ...aktion }) }, h('b', {}, name), h('small', {}, mehr));
@@ -137,12 +137,12 @@ export function spielerAnsicht(s, app) {
       s.helden.length < 2 && h('p', { class: 'hinweis' }, 'Noch ist niemand sonst da.')),
     ],
     post: () => [
-      [...s.nachrichten].reverse().map((n) => {
+      [...s.nachrichten].reverse().map((n, i, alle) => {
         if (n.von !== 'sl') return h('article', { class: 'brief von-mir' }, h('small', {}, 'Du an den Spielleiter'), h('p', {}, n.text));
         const [art, was] = arten[n.art];
         if (!n.gelesen) {
           return h('button', { type: 'button', class: `brief zu a-${n.art}`, onclick: () => tu({ typ: 'gelesen', nr: n.nr }) },
-            h('span', { class: 'siegel' }, R.siegel), h('span', {}, h('b', {}, `Neue Nachricht: ${art}`), h('small', {}, n.art === 'geheim' ? 'Halte dein Handy verdeckt und tippe.' : 'Tippe, um das Siegel zu brechen.')));
+            h('span', { class: 'siegel' }, R.siegel), h('span', {}, h('b', {}, `Neue Nachricht: ${art} (Brief ${alle.filter((x) => x.von === 'sl').length - alle.slice(0, i).filter((x) => x.von === 'sl').length})`), h('small', {}, n.art === 'geheim' ? 'Halte dein Handy verdeckt und tippe.' : 'Tippe, um das Siegel zu brechen.')));
         }
         return h('article', { class: `brief a-${n.art}` }, h('small', {}, h('b', {}, art), ` · ${n.alle ? 'an alle' : was}`, n.runde > 0 && ` · Runde ${n.runde}`), h('p', {}, n.text));
       }),

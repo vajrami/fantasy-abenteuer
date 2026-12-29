@@ -29,6 +29,8 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `auch` (im Zähler) | Kennung eines zweiten Zählers, der gleich mitzählt |
 | `eine` (im Abschnitt) | Von den Nachrichten ist nur eine gedacht: Nach dem Senden klappen die anderen weg |
 | `hinweis` (im offenen Zähler) | Ein Satz für alle, was der Zähler bedeutet |
+| `runter`, `nurWahl` (im Zähler) | `runter`: Erfolge ziehen ab. `nurWahl`: nur Würfe von Helden mit dieser Wahl |
+| `ohneZug` (in `wahl.zweige`) | Liste der Antworten, deren Helden keine Karte „Dein Zug“ mehr sehen |
 | `je`, `kostet` (im Zähler) | `je: { "beutel": 1 }` gibt dem gewählten Helden pro +1 etwas, `kostet: 1` zieht ihm Aktionspunkte ab |
 | `erinnerungen` | Merkzettel für den Spielleiter: `text`, `platz` (Ort), `ab` (`{ zähler: stand }`), `bisZiel` (Zähler), `nichtNach` (Entscheidungen), `treffer` (Knöpfe „−1 Leben“) |
 | `platz`, `nach`, `nichtNach` (im Abschnitt) | `platz` verbindet einen Ort mit der Karte (Kennungen in `supabase/functions/spiel/orte.js`). `nach` zeigt den Abschnitt nur nach einer dieser Entscheidungen, `nichtNach` dann nicht mehr. Bei Abschnitten einer Runde zählt nur, was vorher entschieden war |

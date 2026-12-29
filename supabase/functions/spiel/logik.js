@@ -349,7 +349,12 @@ const LEITER = {
       const echt = wirke(z, Object.fromEntries(Object.entries(c.je).map(([feld, n]) => [feld, n * mehr])), h.id, inhalt);
       if (echt.beutel) merke(z, `${h.name} trägt jetzt ${h.beutel} Beutel.`);
     }
-    if (c.offen) merke(z, `${c.text}: ${z.zaehler[a.id]}.`);
+    if (c.offen) {
+      // Mehrere Tipps nacheinander ergeben nur eine Zeile in „Was geschah“.
+      const davor = z.protokoll.at(-1);
+      if (davor?.runde === z.runde && !davor.nurSL && davor.text.startsWith(`${c.text}: `)) z.protokoll.pop();
+      merke(z, `${c.text}: ${z.zaehler[a.id]}.`);
+    }
   },
   nachricht(z, a, inhalt) {
     if (!Object.hasOwn(ARTEN, a.art)) fehler('Bitte wähle eine Art: Geheim, Teilen oder Neutral.');
@@ -590,7 +595,8 @@ export function sicht(z, rolle, inhalt) {
   };
   const ruft = (h) => (z.gelegenheit?.held === h.id && z.gelegenheit.status === 'wartet') || (!!z.wahl && !z.wahl.zweig && !z.wahl.stimmen[h.id]);
   return {
-    ...kopf, rolle, wahl: meineWahl(), ich: { ...mitWuerfeln(ich), ...(schalter(z).loyalSichtbar && { loyal: ich.loyal }) }, helden: z.helden.map(offen), gelegenheit: g,
+    // Manche Ausgänge der Wahl nehmen die eigene Figur aus der Hand.
+    ...kopf, rolle, wahl: meineWahl(), ohneZug: !!(z.wahl?.zweig && inhalt.wahl?.zweige?.[z.wahl.zweig]?.ohneZug?.includes(z.wahl.gilt[rolle])), ich: { ...mitWuerfeln(ich), ...(schalter(z).loyalSichtbar && { loyal: ich.loyal }) }, helden: z.helden.map(offen), gelegenheit: g,
     zug: zug && { punkte: zug.punkte, probe: zug.probe, gratis: zug.gratis, letzte: zug.zurueck.at(-1)?.tat || null,
       // Wohin der nächste Schritt führen kann
       nach: landkarte(inhalt) ? nachbarn(landkarte(inhalt), ortVon(z, ich, inhalt)) : [],
