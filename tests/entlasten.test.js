@@ -88,3 +88,16 @@ test('Eine verschickte Gelegenheit wird nicht noch einmal gezogen, der Aushang g
   z = sl(sl(z, { typ: 'brett_text', text: 'Hallo' }), { typ: 'runde' });
   assert.equal(z.brett.text, '');
 });
+
+test('Schlussseite: erst auf Knopfdruck, nur Sätze mit „wirkung“', () => {
+  const mit = vervollstaendige('inhalt', { ...roh, zielBeutel: 0, zaehler: {}, abschluss: { titel: 'Ende' },
+    ergebnis: [{ id: 'gut', gold: 1, text: 'x', wirkung: 'Gewonnen.' }],
+    entscheidungen: { a: { text: 'Geheim', gruppe: true }, b: { text: 'B', wirkung: '{name} half.' } } });
+  const sl2 = (z, aktion) => anwenden(z, 'sl', aktion, mit);
+  let z = sl2(sl2(gestartet(), { typ: 'entscheidung', id: 'a' }), { typ: 'entscheidung', id: 'b', held: 'krieger' });
+  assert.throws(() => sl2(z, { typ: 'abschluss_zeigen' }), /erst am Ende/);
+  z = sl2(z, { typ: 'beenden', wahl: 'gut' });
+  assert.equal(sicht(z, 'krieger', mit).abschluss, null);
+  z = sl2(z, { typ: 'abschluss_zeigen' });
+  assert.deepEqual(sicht(z, 'brett', mit).abschluss.quests.map((q) => q.wirkung), [['Gewonnen.', 'krieger half.']]);
+});

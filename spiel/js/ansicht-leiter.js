@@ -1,4 +1,4 @@
-import { erfolgeText, gruppenleiste, h, herzen, knopf, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { abschlussBlatt, erfolgeText, gruppenleiste, h, herzen, knopf, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
 import { brettLeitung, zeigeKnopf } from './ansicht-brett.js';
 import { regelSeite } from './ansicht-regeln.js';
 
@@ -208,6 +208,7 @@ export function leiterAnsicht(s, app) {
         dran.map((a) => h('section', {}, h('h2', {}, a.titel), abschnitt(a))),
         !dran.length && h('section', {}, h('h2', {}, s.runde === s.runden ? 'Letzte Runde' : `Runde ${s.runde}`), h('p', {}, 'Nichts Festes geplant. Frag die Helden: „Was macht ihr als Nächstes?“')),
         // Erst die Schlussszenen, dann die nächste Quest.
+        s.ergebnis && inhalt.abschluss && [knopf(s.abschluss ? 'Schlussseite wieder ausblenden' : `„${inhalt.abschluss.titel}“ allen zeigen`, () => tu({ typ: 'abschluss_zeigen' }), s.abschluss ? 'zweit' : 'haupt'), abschlussBlatt(s)],
         s.ergebnis && questwahl(),
         inRunde && inhalt.gelegenheiten.length > 0 && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
         erinnerungen(),

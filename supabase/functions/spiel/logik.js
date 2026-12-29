@@ -146,6 +146,22 @@ function ziehe(z, liste, zufall) {
   return topf[Math.floor(zufall() * topf.length)];
 }
 
+// Was eine Quest bewirkt hat, in Sätzen für alle. Gezeigt wird nur, was in der Quest ein "wirkung" hat.
+function wirkungen(z, inhalt) {
+  const name = (id) => z.helden.find((h) => h.id === id)?.name || 'Jemand';
+  const saetze = [z.ergebnis?.wirkung,
+    ...z.erledigt.map((x) => inhalt.entscheidungen[x.id]?.wirkung?.replace('{name}', () => name(x.held)))];
+  return [...new Set(saetze.filter(Boolean))];
+}
+// Die Schlussseite: alle Quests der Runde. Erst zu sehen, wenn der Spielleiter sie zeigt.
+function abschluss(z, inhalt) {
+  if (!z.abschluss || z.phase !== 'ende' || !inhalt.abschluss) return null;
+  return {
+    ...inhalt.abschluss, ruf: z.ruf, gold: z.helden.map((h) => ({ name: h.name, gold: h.gold })),
+    quests: [...(z.chronik || []), { titel: inhalt.titel, wirkung: wirkungen(z, inhalt) }].map(({ titel, wirkung = [] }) => ({ titel, wirkung })),
+  };
+}
+
 const SPIELER = {
   probe(z, id, a, inhalt, zufall) {
     if (!Object.hasOwn(FERTIGKEITEN, a.fertigkeit) || (inhalt.proben && !inhalt.proben.includes(a.fertigkeit))) fehler('Diese Probe gibt es hier nicht.');
@@ -449,7 +465,7 @@ const LEITER = {
     const stufe = (c ? [...inhalt.ergebnis].sort((x, y) => y.ab - x.ab).find((x) => wert >= x.ab) : inhalt.ergebnis.find((x) => x.id === a.wahl))
       || fehler('Bitte wähle, wie die Quest ausgegangen ist.');
     z.helden.forEach((h) => { h.gold += stufe.gold; });
-    z.ergebnis = { gold: stufe.gold, text: stufe.text, name: stufe.name || null, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
+    z.ergebnis = { gold: stufe.gold, text: stufe.text, name: stufe.name || null, wirkung: stufe.wirkung || null, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
     z.phase = 'ende'; z.gelegenheit = null;
     merke(z, `Die Quest ist vorbei.${c ? ` ${c.text}: ${wert}.` : ''}`);
   },
@@ -457,7 +473,11 @@ const LEITER = {
     if (z.phase !== 'ende') fehler('Die Quest ist noch nicht vorbei.');
     z.helden.forEach((h) => { h.gold = Math.max(0, h.gold - z.ergebnis.gold); });
     nimmZurueck(z, z.ergebnis.echt, null, inhalt);
-    z.phase = 'quest'; z.ergebnis = null;
+    z.phase = 'quest'; z.ergebnis = null; z.abschluss = false;
+  },
+  abschluss_zeigen(z, a, inhalt) {
+    if (z.phase !== 'ende' || !inhalt.abschluss) fehler('Die Schlussseite gibt es erst am Ende.');
+    z.abschluss = !z.abschluss;
   },
   // Andere oder nächste Quest. Ruf, Gold und Loyalität bleiben, alles andere beginnt neu.
   // Ob es die Quest gibt, hat der Server schon geprüft.
@@ -466,11 +486,12 @@ const LEITER = {
     if (z.phase === 'ende') {
       (z.chronik ||= []).push({
         titel: inhalt.titel,
+        wirkung: wirkungen(z, inhalt),
         ausgang: z.ergebnis ? [z.ergebnis.name, z.ergebnis.text].filter(Boolean).join(': ') : '',
         entscheidungen: z.erledigt.map((x) => `${x.held ? `${z.helden.find((h) => h.id === x.held)?.name || '?'}: ` : ''}${inhalt.entscheidungen[x.id].text}`),
       });
     }
-    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null, orte: {}, protokoll: [] });
+    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null, orte: {}, protokoll: [], abschluss: false });
     z.helden.forEach((h) => { Object.assign(h, { leben: h.max, beutel: 0, loyalStart: h.loyal }); delete h.zug; });
   },
 };
@@ -553,6 +574,7 @@ export function sicht(z, rolle, inhalt) {
     marken, phase: z.phase, runde: z.runde, runden: z.runden,
     ruf: z.ruf, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
     brett: brettSicht(z),
+    abschluss: abschluss(z, inhalt),
     // Namen der Orte auf der Karte dieser Quest
     orte: Object.fromEntries(Object.entries(landkarte(inhalt)?.orte || {}).map(([id, [name]]) => [id, name])),
   };

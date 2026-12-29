@@ -22,7 +22,7 @@ export function vervollstaendige(id, roh) {
     zaehler.karren = { text: 'Beutel im Karren', einheit: 'Beuteln', bild: 'karren', offen: true, abladen: 'in den Karren', ziel: roh.zielBeutel, max: 99, ...zaehler.karren };
   }
   return {
-    entscheidungen: {}, nachrichten: [], gelegenheiten: [], abschnitte: [], marken: [], erinnerungen: [],
+    entscheidungen: {}, nachrichten: [], gelegenheiten: [], abschnitte: [], marken: [], erinnerungen: [], abschluss: null,
     karte: 'unterfurt.svg', punkte: null, taten: null, proben: null, wahl: null, beiDrohen: {}, grenzen: {}, ergebnisZaehler: zaehler.karren ? 'karren' : null,
     ...roh,
     id, nr: roh.nr ?? (Number(id.split('-')[1]) || 1),

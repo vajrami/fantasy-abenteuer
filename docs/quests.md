@@ -31,6 +31,8 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `hinweis` (im offenen Zähler) | Ein Satz für alle, was der Zähler bedeutet |
 | `runter`, `nurWahl` (im Zähler) | `runter`: Erfolge ziehen ab. `nurWahl`: nur Würfe von Helden mit dieser Wahl |
 | `ohneZug` (in `wahl.zweige`) | Liste der Antworten, deren Helden keine Karte „Dein Zug“ mehr sehen |
+| `wirkung` (in Entscheidung und Ergebnis) | Satz für die Schlussseite, `{name}` wird zum Helden. Ohne `wirkung` erscheint nichts |
+| `abschluss` | `{ titel, text }`: Am Ende dieser Quest kann der Spielleiter allen die Schlussseite zeigen |
 | `je`, `kostet` (im Zähler) | `je: { "beutel": 1 }` gibt dem gewählten Helden pro +1 etwas, `kostet: 1` zieht ihm Aktionspunkte ab |
 | `erinnerungen` | Merkzettel für den Spielleiter: `text`, `platz` (Ort), `ab` (`{ zähler: stand }`), `bisZiel` (Zähler), `nichtNach` (Entscheidungen), `treffer` (Knöpfe „−1 Leben“) |
 | `platz`, `nach`, `nichtNach` (im Abschnitt) | `platz` verbindet einen Ort mit der Karte (Kennungen in `supabase/functions/spiel/orte.js`). `nach` zeigt den Abschnitt nur nach einer dieser Entscheidungen, `nichtNach` dann nicht mehr. Bei Abschnitten einer Runde zählt nur, was vorher entschieden war |
