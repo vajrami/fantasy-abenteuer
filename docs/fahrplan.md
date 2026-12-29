@@ -16,15 +16,14 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Reiter „Regeln“ für den Spielleiter: Schwierigkeit, Zahlen, Heldenwerte, Sichtbarkeit und Eingreifen, je Raum (nach dem Merge die Edge Function neu hochladen)
 - [x] Stimmung: Musik, Kulissen und Geräusche (Spielleiter steuert, großer Bildschirm spielt), Stimmungsbilder auf Startseite, Lobby und Spielfeld (nach dem Merge die Edge Function neu hochladen)
 - [x] Aussehen handgemacht: gezeichnete Rahmen und Knöpfe, gerissene Kanten, Wachssiegel, besser lesbare Schrift (nur Webseite)
-- [x] Funde aus dem Spieltest Quest 1: Helden laufen selbst, ein Tipp bucht Zähler und Beutel, Erinnerung an Gegenschläge, „Wo sind die Helden?“, kleine Anzeigefehler (noch nicht veröffentlicht), Schlussseite „Das habt ihr bewirkt“
+- [x] Funde aus dem Spieltest Quest 1: Helden laufen selbst, ein Tipp bucht Zähler und Beutel, Erinnerung an Gegenschläge, „Wo sind die Helden?“, kleine Anzeigefehler, Schlussseite „Das habt ihr bewirkt“
+- [x] Alles veröffentlicht: Webseite, Server und die ausgebauten Quests 1 bis 4 in der Datenbank (29.12.2026)
 
 ## Als Nächstes
-- [ ] Spieltest-Stand übernehmen, Server neu hochladen und die Quest-Zeilen `inhalt`, `quest-2`, `quest-3`, `quest-4` aus den Projektdateien aktualisieren
+- [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, Schwierigkeit in Quest 1 bis 4
+- [ ] Letzte Fassung von Quest 2 und das neue Finale durchspielen (bisher kaum getestet)
+- [ ] Handbuch und Mitspieler-Regeln an die ausgebauten Quests anpassen
 - [ ] Ton einmal anhören und auf echtem Handy und Fernseher prüfen
-- [ ] Webseite veröffentlichen
-- [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, 8 Beutel
-- [ ] Testspiel für Quest 3 und 4 (Inhalt: Projektdateien `quest-3/` und `quest-4/`, Zeilen `quest-3` und `quest-4`)
-- [ ] Testspiel für Quest 2 (Inhalt: Projektdateien `quest-2/inhalt-spielleiter.json`, Zeile `quest-2`)
 
 ## Später
 - [ ] Die App zählt selbst, wer auf demselben Feld steht (Helferwürfel automatisch)
