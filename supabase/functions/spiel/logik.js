@@ -342,6 +342,8 @@ const LEITER = {
       h.zug = { ...zug, punkte: Math.min(maxPunkte(z), punkte) };
     }
     z.zaehler[a.id] = neu;
+    // "auch": dieser Zähler zählt einen zweiten gleich mit.
+    if (c.auch && mehr) wirke(z, { [c.auch]: mehr }, null, inhalt);
     if (h && c.je && mehr) {
       const echt = wirke(z, Object.fromEntries(Object.entries(c.je).map(([feld, n]) => [feld, n * mehr])), h.id, inhalt);
       if (echt.beutel) merke(z, `${h.name} trägt jetzt ${h.beutel} Beutel.`);

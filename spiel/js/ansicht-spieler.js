@@ -47,7 +47,7 @@ export function spielerAnsicht(s, app) {
         geht('rasten') && tat(taten.rasten, `${R.rast} Leben zurück`, { tat: 'rasten' }, leer || ich.leben === ich.max),
         geht('aufhelfen') && andere.filter((x) => !x.leben).map((x) => tat(`${x.name} aufhelfen`, punkteText(1), { tat: 'aufhelfen', ziel: x.id })),
         geht('heilen') && ich.heilt > 0 && s.helden.filter((x) => hier(x) && x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
-        geht('anderes') && tat(taten.anderes, punkteText(1), { tat: 'anderes' })),
+        geht('anderes') && tat(taten.anderes, `${punkteText(1)}, nicht für Proben`, { tat: 'anderes' })),
       geht('geben') && ich.beutel > 0 && andere.length > 0 && !unten && h('details', { id: 'geben' }, h('summary', {}, 'Beutel weitergeben (1 Punkt)'),
         h('div', { class: 'zeile' }, h('span', {}, 'Wie viele?'), stufen(menge, 'Beutel zum Weitergeben', (d) => { merk.geben = menge + d; app.zeichne(); }, { min: 1, max: ich.beutel })),
         h('div', { class: 'knoepfe' }, andere.map((x) => knopf(`an ${x.name}`, () => tu({ typ: 'zug', tat: 'geben', ziel: x.id, menge }), 'zweit', { disabled: !zug.punkte })))),
@@ -154,7 +154,10 @@ export function spielerAnsicht(s, app) {
     ],
     proben: () => {
       // Helfer und Bonus stehen getrennt, damit niemand mehr Helfer zählt als erlaubt.
-      const helfer = Math.min(merk.helfer || 0, R.helferMax), bonus = merk.extra || 0;
+      // Vorausgefüllt aus den Standorten: wer außer mir hier steht und noch auf den Beinen ist.
+      const daneben = ich.ort ? s.helden.filter((x) => x.id !== ich.id && x.ort === ich.ort && x.leben > 0).length : null;
+      const helferMax = Math.min(R.helferMax, daneben ?? R.helferMax);
+      const helfer = Math.min(merk.helfer ?? daneben ?? 0, helferMax), bonus = merk.extra || 0;
       const extra = Math.min(4, Math.max(-3, helfer + bonus));
       const vor = (n) => (n > 0 ? `+${n}` : String(n));
       // Der eigene letzte Wurf steht oben, auch wenn danach jemand anders gewürfelt hat.
@@ -164,7 +167,7 @@ export function spielerAnsicht(s, app) {
       const folgen = [R.drohenRuf > 0 && `kostet die Gruppe ${R.drohenRuf} Ruf`, s.beiDrohen?.length > 0 && `bringt ${s.beiDrohen.join(', ')}`].filter(Boolean).join(' und ');
       const wuerfle = async (fertigkeit) => {
         merk.drohen = false;
-        if (await tu({ typ: 'probe', fertigkeit, extra })) { merk.extra = 0; merk.helfer = 0; app.zeichne(true); }
+        if (await tu({ typ: 'probe', fertigkeit, extra })) { merk.extra = 0; merk.helfer = null; app.zeichne(true); }
       };
       const rufText = s.ruf >= R.rufStark ? '+1 durch guten Ruf' : s.ruf <= R.rufSchwach ? '−1 durch schlechten Ruf' : '';
       const verbraucht = s.zug && (s.zug.probe || !s.zug.punkte);
@@ -172,11 +175,11 @@ export function spielerAnsicht(s, app) {
       return [
         gelegenheit(),
         s.gelegenheit?.status === 'wartet' && h('p', { class: 'hinweis' }, 'Deine normalen Proben kommen danach wieder.'),
-        letzte && h('section', { class: 'blatt' }, h('h2', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
-        s.gelegenheit?.status !== 'wartet' && h('section', {}, h('h2', {}, 'Probe würfeln'), h('p', {}, `Jeder Würfel ab ${R.erfolgAb} ist ein Erfolg. Eine Probe kostet 1 Aktionspunkt, höchstens eine pro Zug.`),
+        letzte && h('section', { class: 'blatt' }, h('h2', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${fertigkeiten[letzte.fertigkeit]}`), letzte.runde !== s.runde && h('small', {}, letzte.runde ? `aus Runde ${letzte.runde}` : 'von vorhin'), wurfbild(letzte)),
+        s.gelegenheit?.status !== 'wartet' && h('section', {}, h('h2', {}, 'Probe würfeln'), h('p', {}, `Jeder Würfel ab ${R.erfolgAb} ist ein Erfolg. `, s.zug ? 'Eine Probe kostet 1 Aktionspunkt, höchstens eine pro Zug.' : s.phase === 'quest' ? 'Gerade kostet sie keinen Punkt. Würfle nur, wenn der Spielleiter dazu aufruft.' : ''),
           s.zug && h('div', { class: 'zeile' }, h('span', {}, `Noch ${punkteText(s.zug.punkte)}`), punktbild(s.zug.punkte, s.punkte)),
           h('div', { class: 'zeile' }, h('span', {}, 'Helfer', h('small', {}, `1 Würfel ${s.texte.helfer}, höchstens ${R.helferMax}`)),
-            stufen(helfer, 'Helfer', (d) => { merk.helfer = helfer + d; app.zeichne(); }, { max: R.helferMax, anzeige: vor(helfer) })),
+            stufen(helfer, 'Helfer', (d) => { merk.helfer = helfer + d; app.zeichne(); }, { max: helferMax, anzeige: vor(helfer) })),
           h('div', { class: 'zeile' }, h('span', {}, 'Bonus oder Abzug', h('small', {}, 'nur wenn ein Brief oder der Spielleiter es sagt')),
             stufen(bonus, 'Bonus oder Abzug', (d) => { merk.extra = bonus + d; app.zeichne(); }, { min: -3, max: 2, anzeige: vor(bonus) })),
           h('div', { class: 'proben' }, Object.entries(fertigkeiten).filter(([id]) => geprueft(id)).map(([id, name]) => {
@@ -195,6 +198,7 @@ export function spielerAnsicht(s, app) {
     dorf: () => [
       s.karte && spielfeld(s, app.karte),
       s.karte && h('p', { class: 'hinweis' }, s.texte.kartenHinweis),
+      s.zug?.nach?.length > 0 && h('p', { class: 'hinweis' }, 'Laufen kannst du unter „Held“, bei „Dein Zug“.'),
       zettelbrett(),
       s.karte && h('details', { id: 'regeln' }, h('summary', {}, 'Dein Zug kurz erklärt'), h('p', {}, `Du hast ${s.punkte} Aktionspunkte. 1 Punkt kostet jeweils:`),
         h('ul', { class: 'punkte' }, ['ein Feld laufen', 'eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)', 'Beutel an jemanden auf deinem Feld geben', `rasten: ${R.rast} Leben zurück`, 'jemandem am Boden aufhelfen'].map((t) => h('li', {}, t))),
