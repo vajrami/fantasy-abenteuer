@@ -149,9 +149,22 @@ function ziehe(z, liste, zufall) {
 // Was eine Quest bewirkt hat, in Sätzen für alle. Gezeigt wird nur, was in der Quest ein "wirkung" hat.
 function wirkungen(z, inhalt) {
   const name = (id) => z.helden.find((h) => h.id === id)?.name || 'Jemand';
-  const saetze = [z.ergebnis?.wirkung,
-    ...z.erledigt.map((x) => inhalt.entscheidungen[x.id]?.wirkung?.replace('{name}', () => name(x.held)))];
-  return [...new Set(saetze.filter(Boolean))];
+  // Gleiche Sätze mehrerer Helden werden zu einem: "Ada und Bo haben …".
+  const gruppen = new Map();
+  for (const x of z.erledigt) {
+    const satz = inhalt.entscheidungen[x.id]?.wirkung;
+    if (!satz) continue;
+    if (!gruppen.has(satz)) gruppen.set(satz, new Set());
+    if (x.held) gruppen.get(satz).add(name(x.held));
+  }
+  const saetze = [...gruppen].flatMap(([satz, wer]) => {
+    const namen = [...wer];
+    if (namen.length > 1 && satz.startsWith('{name} hat ')) {
+      return satz.replace('{name} hat ', () => `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)} haben `);
+    }
+    return (namen.length ? namen : ['Jemand']).map((n) => satz.replace('{name}', () => n));
+  });
+  return [...new Set([z.ergebnis?.wirkung, ...saetze].filter(Boolean))];
 }
 // Die Schlussseite: alle Quests der Runde. Erst zu sehen, wenn der Spielleiter sie zeigt.
 function abschluss(z, inhalt) {

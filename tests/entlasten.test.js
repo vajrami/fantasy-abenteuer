@@ -108,3 +108,11 @@ test('Eine Quest begrenzt die Helferwürfel, der Spielleiter geht vor', () => {
   assert.equal(sicht(z, 'krieger', mit).regeln.helferMax, 1);
   assert.equal(sicht(sl(z, { typ: 'regel', id: 'helferMax', menge: 1 }), 'krieger', mit).regeln.helferMax, 3);
 });
+
+test('Schlussseite fasst gleiche Sätze zusammen', () => {
+  const mit = vervollstaendige('inhalt', { ...roh, zielBeutel: 0, zaehler: {}, abschluss: { titel: 'Ende' }, ergebnis: [{ id: 'gut', gold: 1, text: 'x' }],
+    entscheidungen: { b: { text: 'B', jeHeld: true, wirkung: '{name} hat geholfen.' } } });
+  let z = gestartet();
+  for (const [typ, mehr] of [['entscheidung', { id: 'b', held: 'krieger' }], ['entscheidung', { id: 'b', held: 'schurke' }], ['beenden', { wahl: 'gut' }], ['abschluss_zeigen', {}]]) z = anwenden(z, 'sl', { typ, ...mehr }, mit);
+  assert.deepEqual(sicht(z, 'brett', mit).abschluss.quests[0].wirkung, ['krieger und schurke haben geholfen.']);
+});

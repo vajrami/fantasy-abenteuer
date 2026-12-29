@@ -63,7 +63,7 @@ export function leiterAnsicht(s, app) {
     return h('article', { class: `entscheidung${da.length ? ' gewaehlt' : offen ? '' : ' aus'}` },
       h('b', {}, e.text), h('small', {}, [e.hinweis, folgeText(e.folge)].filter(Boolean).join(' ')),
       da.map((x) => h('div', { class: 'zeile' }, h('span', {}, x.held ? `Entschieden: ${name(x.held)}` : 'Entschieden'), knopf('Zurücknehmen', () => tu({ typ: 'entscheidung_zurueck', id, held: x.held }), 'leise'))),
-      offen && h('div', { class: 'knoepfe' }, e.gruppe ? knopf('Eintragen', () => tu({ typ: 'entscheidung', id }), 'zweit')
+      offen && h('div', { class: 'knoepfe' }, e.gruppe ? knopf(`Eintragen: ${e.text}`, () => tu({ typ: 'entscheidung', id }), 'zweit')
         : s.helden.map((x) => knopf(x.name, () => tu({ typ: 'entscheidung', id, held: x.id }), 'zweit', { disabled: gesperrt(x.id), 'aria-label': `${e.text}: ${x.name}` }))));
   };
 
