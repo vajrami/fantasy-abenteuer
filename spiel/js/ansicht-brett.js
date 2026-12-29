@@ -10,7 +10,7 @@ function verteile(steine) {
   return steine.map((s) => {
     const n = belegt.filter((b) => Math.abs(b.x - s.x) < 70 && Math.abs(b.y - s.y) < 60).length;
     belegt.push(s);
-    return { ...s, dx: [0, 1, -1, 2, -2][n % 5] * 90, dy: Math.floor(n / 5) * 80 };
+    return { ...s, dx: [0, 1, -1, 2, -2][n % 5] * 125, dy: Math.floor(n / 5) * 80 };
   });
 }
 
