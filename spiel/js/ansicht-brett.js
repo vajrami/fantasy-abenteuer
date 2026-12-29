@@ -7,10 +7,11 @@ import { tonanlage } from './klang.js';
 // Wer auf demselben Fleck steht, rückt nebeneinander, damit keiner den anderen verdeckt.
 function verteile(steine) {
   const belegt = [];
+  const nah = (a, b) => Math.abs(a.x - b.x) < 70 && Math.abs(a.y - b.y) < 60;
   return steine.map((s) => {
-    const n = belegt.filter((b) => Math.abs(b.x - s.x) < 70 && Math.abs(b.y - s.y) < 60).length;
+    const n = belegt.filter((b) => nah(b, s)).length;
     belegt.push(s);
-    return { ...s, dx: [0, 1, -1, 2, -2][n % 5] * 125, dy: Math.floor(n / 5) * 80 };
+    return { ...s, eng: steine.filter((b) => nah(b, s)).length > 2, dx: [0, 1, -1, 2, -2][n % 5] * 125, dy: Math.floor(n / 5) * 80 };
   });
 }
 
@@ -30,7 +31,7 @@ export function spielfeld(s, karte, { tippe, gewaehlt } = {}) {
     });
   }
   return h('div', { class: `feld${tippe ? ' lenkbar' : ''}${gewaehlt ? ' mit-wahl' : ''}` }, grund, steine.map((p) =>
-    h('div', { class: 'stein', role: 'img', 'aria-label': p.titel, style: `left:${(p.x + p.dx) / 10}%;top:${(p.y + p.dy) / 10}%` }, p.bild, p.text && h('small', {}, p.text))));
+    h('div', { class: p.eng ? 'stein eng' : 'stein', role: 'img', 'aria-label': p.titel, style: `left:${(p.x + p.dx) / 10}%;top:${(p.y + p.dy) / 10}%` }, p.bild, p.text && h('small', {}, p.text))));
 }
 
 // Stimmungsbild passend zur Karte der Quest, ohne Karte die Burg.
@@ -159,7 +160,7 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
       meldung ? h('p', { class: 'ohne-netz', role: 'status' }, meldung) : '',
       h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`),
         R.klaenge && knopf(ton.an ? 'Ton ausschalten' : 'Ton einschalten', () => { ton.schalte(!ton.an); zeichne(); }, 'leise'),
-        knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
+        knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s, true)),
       s.abschluss ? h('main', { class: 'ohne-karte' }, abschlussBlatt(s)) : h('main', { class: s.karte ? null : 'ohne-karte' },
         s.karte && h('div', { class: 'buehne' }, spielfeld(s, svg)),
         h('div', { class: 'daneben' },
