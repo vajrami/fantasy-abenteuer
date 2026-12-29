@@ -105,4 +105,5 @@ export const punktbild = (punkte, max = R.punkte) => h('span', { class: 'ap', ro
 
 export const gruppenleiste = (s) => h('div', { class: 'gruppe' },
   h('div', {}, h('span', {}, `Ruf ${s.ruf}`), skala(s.ruf, 'Ruf der Gruppe')),
-  s.offen.map((c) => h('div', {}, c.bild && zeichen(c.bild), h('span', {}, c.ziel == null ? `${c.text} ${c.stand}` : `${c.stand} von ${c.ziel} ${c.einheit || c.text}`))));
+  s.offen.map((c) => h('div', {}, c.bild && zeichen(c.bild), h('span', {}, c.ziel == null ? `${c.text} ${c.stand}` : `${c.stand} von ${c.ziel} ${c.einheit || c.text}`))),
+  s.offen.filter((c) => c.hinweis).map((c) => h('small', { class: 'legende' }, c.hinweis)));
