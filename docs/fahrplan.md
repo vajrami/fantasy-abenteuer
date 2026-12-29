@@ -18,7 +18,7 @@ Status: Quest 1 bis 4 laufen als Handy-App mit Spielleiter, Raumcode, Werten, Na
 - [x] Funde aus dem Spieltest Quest 1: Helden laufen selbst, ein Tipp bucht Zähler und Beutel, Erinnerung an Gegenschläge, „Wo sind die Helden?“, kleine Anzeigefehler (noch nicht veröffentlicht)
 
 ## Als Nächstes
-- [ ] Spieltest-Stand übernehmen, Server neu hochladen und die Quest-Zeilen `inhalt`, `quest-2`, `quest-3` aus den Projektdateien aktualisieren
+- [ ] Spieltest-Stand übernehmen, Server neu hochladen und die Quest-Zeilen `inhalt`, `quest-2`, `quest-3`, `quest-4` aus den Projektdateien aktualisieren
 - [ ] Ton einmal anhören und auf echtem Handy und Fernseher prüfen
 - [ ] Webseite veröffentlichen
 - [ ] Testspiel mit echten Spielern: Spieldauer, Rundenzahl, 8 Beutel
