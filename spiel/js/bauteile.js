@@ -93,7 +93,7 @@ export const wurfbild = (p) => h('div', { class: `wurf${p.nr > gerollt && (gerol
 
 export function zeitleiste(s) {
   if (!s.runden) return null;
-  const jetzt = s.runde > s.runden ? s.texte.vorbei : s.runde ? `Runde ${s.runde} von ${s.runden}` : s.texte.vorher;
+  const jetzt = s.phase === 'ende' ? 'Die Quest ist vorbei' : s.runde > s.runden ? s.texte.vorbei : s.runde ? `Runde ${s.runde} von ${s.runden}` : s.texte.vorher;
   return h('div', { class: 'zeit' }, h('span', {}, jetzt), h('ol', { 'aria-hidden': 'true' },
     Array.from({ length: s.runden }, (_, i) => i + 1).map((r) => h('li', {
       class: [r < s.runde ? 'vorbei' : r === s.runde ? 'jetzt' : '', s.marken.includes(r) ? 'marke' : ''].join(' '),

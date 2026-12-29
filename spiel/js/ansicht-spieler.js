@@ -156,9 +156,10 @@ export function spielerAnsicht(s, app) {
     proben: () => {
       // Helfer und Bonus stehen getrennt, damit niemand mehr Helfer zählt als erlaubt.
       // Vorausgefüllt aus den Standorten: wer außer mir hier steht und noch auf den Beinen ist.
-      const daneben = ich.ort ? s.helden.filter((x) => x.id !== ich.id && x.ort === ich.ort && x.leben > 0).length : null;
-      const helferMax = Math.min(R.helferMax, daneben ?? R.helferMax);
-      const helfer = Math.min(merk.helfer ?? daneben ?? 0, helferMax), bonus = merk.extra || 0;
+      // Ohne Karte stehen alle beisammen.
+      const daneben = s.helden.filter((x) => x.id !== ich.id && x.leben > 0 && (!ich.ort || x.ort === ich.ort)).length;
+      const helferMax = Math.min(R.helferMax, ich.ort ? daneben : R.helferMax);
+      const helfer = Math.min(merk.helfer ?? daneben, helferMax), bonus = merk.extra || 0;
       const extra = Math.min(4, Math.max(-3, helfer + bonus));
       const vor = (n) => (n > 0 ? `+${n}` : String(n));
       // Der eigene letzte Wurf steht oben, auch wenn danach jemand anders gewürfelt hat.
@@ -170,7 +171,7 @@ export function spielerAnsicht(s, app) {
         merk.drohen = false;
         if (await tu({ typ: 'probe', fertigkeit, extra })) { merk.extra = 0; merk.helfer = null; app.zeichne(true); }
       };
-      const rufText = s.ruf >= R.rufStark ? '+1 durch guten Ruf' : s.ruf <= R.rufSchwach ? '−1 durch schlechten Ruf' : '';
+      const rufText = s.ruf >= R.rufStark ? 'Guter Ruf schon dabei' : s.ruf <= R.rufSchwach ? 'Schlechter Ruf schon abgezogen' : '';
       const verbraucht = s.zug && (s.zug.probe || !s.zug.punkte);
       const zu = s.phase !== 'quest' || ich.leben === 0 || verbraucht;
       return [
