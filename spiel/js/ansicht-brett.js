@@ -1,7 +1,7 @@
 // Das gemeinsame Spielfeld: Karte mit Figuren und Zeichen, dazu ein Aushang des Spielleiters.
 // Drei Nutzer: der große Bildschirm (nur schauen), der Spielleiter (lenkt) und die Helden (Reiter "Dorf").
 // Hier kommt nur an, was alle sehen dürfen.
-import { gruppenleiste, h, herzen, knopf, R, setzeRegeln, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { abschlussBlatt, gruppenleiste, h, herzen, knopf, R, setzeRegeln, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
 import { tonanlage } from './klang.js';
 
 // Wer auf demselben Fleck steht, rückt nebeneinander, damit keiner den anderen verdeckt.
@@ -52,12 +52,12 @@ function klangpult(s, app) {
     h('small', {}, 'Am großen Bildschirm einmal „Ton einschalten“ antippen. Ohne großen Bildschirm schalte den Ton hier an.'));
 }
 
-const aushang = (s) => s.brett.text && h('section', { class: 'blatt ruf-auf' }, h('p', { class: 'aushang' }, s.brett.text));
+export const aushang = (s) => s.brett.text && h('section', { class: 'blatt ruf-auf' }, h('p', { class: 'aushang' }, s.brett.text));
 
 // Kleiner Knopf unter Vorlesetexten: den Text für alle auf das Spielfeld hängen.
 export function zeigeKnopf(s, app, text) {
-  const haengt = s.brett.text === text.trim().slice(0, 600);
-  return knopf(haengt ? 'Vom Spielfeld nehmen' : 'Auf dem Spielfeld zeigen', () => app.tu({ typ: 'brett_text', text: haengt ? '' : text }), 'leise');
+  const haengt = s.brett.text === text.trim().slice(0, 2000);
+  return knopf(haengt ? (s.karte ? 'Vom Spielfeld nehmen' : 'Aushang abnehmen') : s.karte ? 'Auf dem Spielfeld zeigen' : 'Allen zeigen', () => app.tu({ typ: 'brett_text', text: haengt ? '' : text }), 'leise');
 }
 
 // --- Spielleiter: erst wählen, was bewegt wird, dann auf die Karte tippen ---
@@ -99,7 +99,7 @@ export function brettLeitung(s, app) {
     h('section', { class: 'blatt' }, h('h2', {}, 'Aushang für alle'),
       s.brett.text ? [h('p', { class: 'aushang' }, s.brett.text), knopf('Aushang abnehmen', () => tu({ typ: 'brett_text', text: '' }), 'leise')] : h('p', { class: 'hinweis' }, 'Gerade hängt nichts aus.'),
       h('label', { for: 'aushang' }, 'Neuer Text'),
-      h('textarea', { id: 'aushang', rows: 3, maxlength: 600, value: brett.text, oninput: (e) => { brett.text = e.target.value; } }),
+      h('textarea', { id: 'aushang', rows: 3, maxlength: 2000, value: brett.text, oninput: (e) => { brett.text = e.target.value; } }),
       knopf('Aushängen', async () => { if (brett.text.trim() && await tu({ typ: 'brett_text', text: brett.text })) { brett.text = ''; app.zeichne(); } }, 'zweit')),
     h('section', { class: 'blatt' }, h('h2', {}, 'Großer Bildschirm'),
       h('p', {}, 'Öffne den Link auf Fernseher oder Laptop. Oder öffne dort die Seite und tippe auf „Spielfeld auf großem Bildschirm zeigen“.'),
@@ -160,15 +160,15 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
       h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`),
         R.klaenge && knopf(ton.an ? 'Ton ausschalten' : 'Ton einschalten', () => { ton.schalte(!ton.an); zeichne(); }, 'leise'),
         knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
-      h('main', {},
+      s.abschluss ? h('main', { class: 'ohne-karte' }, abschlussBlatt(s)) : h('main', { class: s.karte ? null : 'ohne-karte' },
         s.karte && h('div', { class: 'buehne' }, spielfeld(s, svg)),
         h('div', { class: 'daneben' },
           h('section', {},
             szene(s.karte),
             aushang(s),
             s.ergebnis && h('div', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`)),
-            letzte && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
-            h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), herzen(x.leben, x.max), h('span', {}, `${x.beutel} Beutel`)))),
+            letzte && s.phase !== 'ende' && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
+            h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), herzen(x.leben, x.max), (s.abladen || x.beutel > 0) && h('span', {}, `${x.beutel} Beutel`)))),
             !s.helden.length && h('p', { class: 'hinweis' }, `Mitspielen: Seite öffnen und den Code ${code.toUpperCase()} eingeben.`)))),
     );
   }

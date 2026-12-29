@@ -24,6 +24,18 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `beiDrohen` | Folge jedes Drohens, z. B. `{ "unruhe": 1 }` |
 | `zaehler` | Zähler nach Kennung: `text`, `ziel` (Zahl, `"figuren"` oder Liste für 2 bis 5 Figuren). Mit `offen: true` sehen ihn alle. Weitere: `start`, `max`, `einheit`, `bild`, `abladen` |
 | `zielBeutel` | Kurzform: legt den offenen Zähler `karren` an, in den Beutel abgeladen werden |
+| `proben` (im Zähler) | z. B. `["kampf"]`: Nach so einem Wurf kann der Spielleiter die Erfolge mit einem Tipp eintragen |
+| `knopf`, `platz`, `ab`, `bis` (im Zähler) | Knopf für die Helden am Ort `platz` in den Runden `ab` bis `bis`; jeder Tipp kostet 1 Punkt und zählt 1 |
+| `auch` (im Zähler) | Kennung eines zweiten Zählers, der gleich mitzählt |
+| `eine` (im Abschnitt) | Von den Nachrichten ist nur eine gedacht: Nach dem Senden klappen die anderen weg |
+| `hinweis` (im offenen Zähler) | Ein Satz für alle, was der Zähler bedeutet |
+| `runter`, `nurWahl` (im Zähler) | `runter`: Erfolge ziehen ab. `nurWahl`: nur Würfe von Helden mit dieser Wahl |
+| `ohneZug` (in `wahl.zweige`) | Liste der Antworten, deren Helden keine Karte „Dein Zug“ mehr sehen |
+| `wirkung` (in Entscheidung und Ergebnis) | Satz für die Schlussseite, `{name}` wird zum Helden. Ohne `wirkung` erscheint nichts |
+| `abschluss` | `{ titel, text }`: Am Ende dieser Quest kann der Spielleiter allen die Schlussseite zeigen |
+| `je`, `kostet` (im Zähler) | `je: { "beutel": 1 }` gibt dem gewählten Helden pro +1 etwas, `kostet: 1` zieht ihm Aktionspunkte ab |
+| `erinnerungen` | Merkzettel für den Spielleiter: `text`, `platz` (Ort), `ab` (`{ zähler: stand }`), `bisZiel` (Zähler), `nichtNach` (Entscheidungen), `treffer` (Knöpfe „−1 Leben“) |
+| `platz`, `nach`, `nichtNach` (im Abschnitt) | `platz` verbindet einen Ort mit der Karte (Kennungen in `supabase/functions/spiel/orte.js`). `nach` zeigt den Abschnitt nur nach einer dieser Entscheidungen, `nichtNach` dann nicht mehr. Bei Abschnitten einer Runde zählt nur, was vorher entschieden war |
 | `ergebnisZaehler` | Zähler, nach dem das Ergebnis zählt (bei `zielBeutel` der Karren) |
 | `ergebnis` | Mit Zähler: `{ "ab": 8, "gold": 2, "ruf": 0, "text": "…" }`. Ohne: `{ "id", "name", "gold", "ruf", "text" }`, der Spielleiter wählt |
 | `entscheidungen` | Kennung → `text`, `hinweis`, `folge`, `statt` (schließt sich gegenseitig aus), `jeHeld`, `gruppe` |
@@ -31,6 +43,7 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `gelegenheiten` | wie Nachrichten ohne `an`; die App würfelt eine aus |
 | `abschnitte` | `id`, `titel`, `wann` (Runde, `"letzte"` für die letzte Runde, `"jede"` für jede Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit`, `tabelle`, `feld`, `zweig`, `vorWahl`, `betroffen` |
 | `texte` | `vorher`, `ankunft`, `schlussKnopf`, `schluss`, `vorbei`, `zuSpaet`, `sagt`, `kartenHinweis`, `helfer`, `vorzeitig` (Knopf "direkt zum Schluss") |
+| `helferMax` | Höchstens so viele Würfel durch Helfer, wenn die Quest davon abweicht |
 | `punkte` | Aktionspunkte pro Zug, wenn die Quest davon abweicht |
 | `taten`, `proben` | Nur diese Taten (`schritt`, `rasten`, `aufhelfen`, `heilen`, `geben`, `anderes`) oder Proben erlauben |
 | `wahl` | Geheime Wahl am Handy, siehe unten |

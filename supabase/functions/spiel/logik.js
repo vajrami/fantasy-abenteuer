@@ -2,6 +2,7 @@
 // Geschichte und Geheimnisse kommen als "inhalt" aus der Datenbank, nie aus dem Repo.
 
 import { ARTEN, BRETTZEICHEN, KLAENGE, FERTIGKEITEN, HELDEN, ZAHLEN } from './werte.js';
+import { KARTEN, nachbarn, naechsterOrt, punkt } from './orte.js';
 import { heldWerte, mitExtraRunden, regelAktionen, regelnFuer, regelSicht, schalter, zahlen } from './einstellungen.js';
 
 export { HELDEN };
@@ -72,6 +73,21 @@ const maxPunkte = (z) => z.einstellungen?.zahlen?.punkte ?? z.punkte ?? ZAHLEN.p
 // Der Zug eines Helden. In einer neuen Runde sind alle Punkte wieder da.
 const zugVon = (z, h) => (h.zug?.runde === z.runde ? h.zug
   : { runde: z.runde, punkte: maxPunkte(z), probe: false, gratis: HELDEN[h.id].gratisSchritte || 0, zurueck: [] });
+// Wo ein Held steht. Karten ohne Orte (und Quests ohne Karte) haben keinen.
+const landkarte = (inhalt) => KARTEN[inhalt.karte];
+const ortVon = (z, h, inhalt) => {
+  const k = landkarte(inhalt);
+  return k ? (k.orte[z.orte?.[h.id]] ? z.orte[h.id] : k.start) : null;
+};
+function stelle(z, h, ort, inhalt) {
+  (z.orte ||= {})[h.id] = ort;
+  brettVon(z).figuren[h.id] = punkt(landkarte(inhalt), ort);
+}
+// Zähler mit "knopf" füllen die Helden selbst, wenn sie ab der Runde "ab" am Ort "platz" stehen.
+const helfbar = (z, h, inhalt) => Object.entries(inhalt.zaehler)
+  .filter(([, c]) => c.knopf && c.platz === ortVon(z, h, inhalt) && z.runde >= (c.ab ?? 1) && z.runde <= (c.bis ?? z.runden))
+  .map(([id, c]) => ({ id, knopf: c.knopf, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c) }))
+  .filter((x) => x.stand < x.ziel);
 const eigene = (z, h) => (h.tokenHash ? z.helden.filter((x) => x.tokenHash === h.tokenHash) : [h]);
 // Eine zweite Figur gibt es nur, wenn kein anderer Mensch in der Runde ist.
 const darfZweite = (z, h) => z.phase !== 'ende' && eigene(z, h).length === 1
@@ -122,6 +138,43 @@ function wirf(z, zufall, id, fertigkeit, extra) {
   return erfolge;
 }
 
+// Nummer einer Gelegenheit (ab 1). Schon verschickte kommen erst wieder, wenn alle durch sind.
+function ziehe(z, liste, zufall) {
+  const alle = liste.map((v, i) => i + 1);
+  const neu = alle.filter((n) => !z.gesendet.some((m) => m.split(':')[0] === liste[n - 1].id));
+  const topf = neu.length ? neu : alle;
+  return topf[Math.floor(zufall() * topf.length)];
+}
+
+// Was eine Quest bewirkt hat, in Sätzen für alle. Gezeigt wird nur, was in der Quest ein "wirkung" hat.
+function wirkungen(z, inhalt) {
+  const name = (id) => z.helden.find((h) => h.id === id)?.name || 'Jemand';
+  // Gleiche Sätze mehrerer Helden werden zu einem: "Ada und Bo haben …".
+  const gruppen = new Map();
+  for (const x of z.erledigt) {
+    const satz = inhalt.entscheidungen[x.id]?.wirkung;
+    if (!satz) continue;
+    if (!gruppen.has(satz)) gruppen.set(satz, new Set());
+    if (x.held) gruppen.get(satz).add(name(x.held));
+  }
+  const saetze = [...gruppen].flatMap(([satz, wer]) => {
+    const namen = [...wer];
+    if (namen.length > 1 && satz.startsWith('{name} hat ')) {
+      return satz.replace('{name} hat ', () => `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)} haben `);
+    }
+    return (namen.length ? namen : ['Jemand']).map((n) => satz.replace('{name}', () => n));
+  });
+  return [...new Set([z.ergebnis?.wirkung, ...saetze].filter(Boolean))];
+}
+// Die Schlussseite: alle Quests der Runde. Erst zu sehen, wenn der Spielleiter sie zeigt.
+function abschluss(z, inhalt) {
+  if (!z.abschluss || z.phase !== 'ende' || !inhalt.abschluss) return null;
+  return {
+    ...inhalt.abschluss, ruf: z.ruf, gold: z.helden.map((h) => ({ name: h.name, gold: h.gold })),
+    quests: [...(z.chronik || []), { titel: inhalt.titel, wirkung: wirkungen(z, inhalt) }].map(({ titel, wirkung = [] }) => ({ titel, wirkung })),
+  };
+}
+
 const SPIELER = {
   probe(z, id, a, inhalt, zufall) {
     if (!Object.hasOwn(FERTIGKEITEN, a.fertigkeit) || (inhalt.proben && !inhalt.proben.includes(a.fertigkeit))) fehler('Diese Probe gibt es hier nicht.');
@@ -135,6 +188,7 @@ const SPIELER = {
       h.zug = { ...zug, punkte: zug.punkte - 1, probe: true };
     }
     wirf(z, zufall, id, a.fertigkeit, grenze(ganz(a.extra ?? 0), -3, 4));
+    z.proben.at(-1).ort = ortVon(z, h, inhalt); // wo gewürfelt wurde, auch wenn der Held weiterläuft
     if (a.fertigkeit !== 'drohen') return;
     const { drohenRuf } = zahlen(z);
     if (wirke(z, { ruf: -drohenRuf }, null, inhalt).ruf) merke(z, `Drohen kostet ${drohenRuf} Ruf.`);
@@ -150,8 +204,11 @@ const SPIELER = {
     const gratis = a.tat === 'schritt' && zug.gratis > 0;
     if (!gratis && !zug.punkte) fehler('Du hast keinen Aktionspunkt mehr.');
     const echt = [];
+    let von = null, geholfen = null;
     const aendere = (ziel, feld, menge) => { ziel[feld] += menge; echt.push([ziel.id, feld, menge]); };
-    const anderer = () => (a.ziel === id ? fehler('Das geht nicht bei dir selbst.') : held(z, a.ziel));
+    // Geben, Aufhelfen und Heilen gehen nur am selben Ort (Karten ohne Orte: überall).
+    const beiMir = (x) => (ortVon(z, x, inhalt) === ortVon(z, h, inhalt) ? x : fehler(`${x.name} ist nicht bei dir.`));
+    const anderer = () => (a.ziel === id ? fehler('Das geht nicht bei dir selbst.') : beiMir(held(z, a.ziel)));
     if (a.tat === 'rasten') {
       if (h.leben === h.max) fehler('Du hast schon volles Leben.');
       aendere(h, 'leben', Math.min(zahlen(z).rast, h.max - h.leben));
@@ -164,7 +221,7 @@ const SPIELER = {
     } else if (a.tat === 'heilen') {
       const { heilt } = heldWerte(z, id);
       if (!heilt) fehler('Heilen kann nur der Heiler.');
-      const x = held(z, a.ziel);
+      const x = beiMir(held(z, a.ziel));
       if (x.leben === x.max) fehler(`${x.name} hat schon volles Leben.`);
       aendere(x, 'leben', Math.min(heilt, x.max - x.leben));
       merke(z, `${h.name} heilt ${x.name}.`);
@@ -174,12 +231,23 @@ const SPIELER = {
       aendere(h, 'beutel', -menge);
       aendere(x, 'beutel', menge);
       merke(z, `${h.name} gibt ${x.name} ${menge} Beutel.`);
+    } else if (a.tat === 'helfen') {
+      const offen = helfbar(z, h, inhalt).find((x) => x.id === a.zaehler) || fehler('Hier gibt es gerade nichts zu helfen.');
+      z.zaehler[offen.id] = offen.stand + 1;
+      geholfen = offen.id;
+      merke(z, `${h.name}: ${offen.knopf} (${offen.stand + 1} von ${offen.ziel}).`);
+    } else if (a.tat === 'schritt' && a.nach != null) {
+      const k = landkarte(inhalt), hier = ortVon(z, h, inhalt);
+      if (!k || !nachbarn(k, hier).includes(a.nach)) fehler('Dorthin führt von hier kein Weg.');
+      von = hier;
+      stelle(z, h, a.nach, inhalt);
+      merke(z, `${h.name} geht: ${k.orte[a.nach][0]}.`);
     } else if (a.tat !== 'schritt' && a.tat !== 'anderes') fehler('Das geht hier nicht.');
     if (gratis) zug.gratis--; else zug.punkte--;
-    zug.zurueck.push({ tat: a.tat, gratis, echt });
+    zug.zurueck.push({ tat: a.tat, gratis, echt, von, geholfen });
     h.zug = zug;
   },
-  zug_zurueck(z, id) {
+  zug_zurueck(z, id, a, inhalt) {
     const h = held(z, id);
     const zug = zugZeit(z) && structuredClone(zugVon(z, h));
     const letzte = zug ? zug.zurueck.pop() : null;
@@ -189,6 +257,8 @@ const SPIELER = {
       if (feld === 'beutel' && x.beutel < menge) fehler(`${x.name} hat die Beutel nicht mehr.`);
       x[feld] = grenze(x[feld] - menge, 0, feld === 'leben' ? x.max : 99);
     }
+    if (letzte.von) stelle(z, h, letzte.von, inhalt);
+    if (letzte.geholfen) z.zaehler[letzte.geholfen] = Math.max(0, stand(z, inhalt, letzte.geholfen) - 1);
     if (letzte.gratis) zug.gratis++; else zug.punkte = Math.min(maxPunkte(z), zug.punkte + 1);
     h.zug = zug;
   },
@@ -213,7 +283,7 @@ const SPIELER = {
   gelegenheit(z, id, a, inhalt, zufall) {
     const g = z.gelegenheit;
     if (g?.held !== id || g.status !== 'wartet') fehler('Gerade gibt es keine Gelegenheit für dich.');
-    if (wirf(z, zufall, id, 'wahrnehmung', 0) > 0 && inhalt.gelegenheiten.length) { g.status = 'erfolg'; g.wurf = Math.floor(zufall() * inhalt.gelegenheiten.length) + 1; }
+    if (wirf(z, zufall, id, 'wahrnehmung', 0) > 0 && inhalt.gelegenheiten.length) { g.status = 'erfolg'; g.wurf = ziehe(z, inhalt.gelegenheiten, zufall); }
     else g.status = 'nichts';
   },
   gelesen(z, id, a) {
@@ -261,12 +331,16 @@ const LEITER = {
     z.runden = inhalt.wahl ? 0 : mitExtraRunden(z, (inhalt.runden || ZAHLEN.runden)[Math.min(5, figuren(z))]);
     z.punkte = inhalt.punkte || ZAHLEN.punkte;
     z.helden.forEach((h) => { h.loyalStart = h.loyal; });
+    // Alle Figuren beginnen am Startpunkt der Karte.
+    const k = landkarte(inhalt);
+    if (k) z.helden.forEach((h) => stelle(z, h, k.start, inhalt));
     merke(z, 'Die Quest beginnt.');
   },
   runde(z, a, inhalt) {
     if (z.phase !== 'quest') fehler('Gerade läuft keine Quest.');
     if (inhalt.wahl && !z.wahl?.zweig) fehler('Erst die Wahl aufdecken.');
     z.runde = a.zumEnde ? z.runden + 1 : grenze(z.runde + (a.zurueck ? -1 : 1), 0, z.runden + 1);
+    if (z.brett) z.brett.text = ''; // ein alter Aushang soll nicht stehen bleiben
     merke(z, z.runde > z.runden ? inhalt.texte.schluss : z.runde ? `Runde ${z.runde} beginnt.` : 'Zurück beim Auftrag.');
   },
   wert(z, a, inhalt) {
@@ -287,8 +361,29 @@ const LEITER = {
   },
   zaehler(z, a, inhalt) {
     const c = (Object.hasOwn(inhalt.zaehler, a.id) && inhalt.zaehler[a.id]) || fehler('Diesen Zähler gibt es nicht.');
-    z.zaehler[a.id] = grenze(stand(z, inhalt, a.id) + ganz(a.menge), 0, zaehlerMax(z, c));
-    if (c.offen) merke(z, `${c.text}: ${z.zaehler[a.id]}.`);
+    const alt = stand(z, inhalt, a.id);
+    const neu = grenze(alt + ganz(a.menge), 0, zaehlerMax(z, c));
+    const mehr = neu - alt;
+    // Ein Tipp bucht alles: "kostet" zieht dem Helden Aktionspunkte ab, "je" gibt ihm etwas.
+    const h = a.held && (c.je || c.kostet) ? held(z, a.held) : null;
+    if (h && c.kostet && mehr && zugZeit(z)) {
+      const zug = zugVon(z, h), punkte = zug.punkte - mehr * c.kostet;
+      if (punkte < 0) fehler(`${h.name} hat keinen Aktionspunkt mehr.`);
+      h.zug = { ...zug, punkte: Math.min(maxPunkte(z), punkte) };
+    }
+    z.zaehler[a.id] = neu;
+    // "auch": dieser Zähler zählt einen zweiten gleich mit.
+    if (c.auch && mehr) wirke(z, { [c.auch]: mehr }, null, inhalt);
+    if (h && c.je && mehr) {
+      const echt = wirke(z, Object.fromEntries(Object.entries(c.je).map(([feld, n]) => [feld, n * mehr])), h.id, inhalt);
+      if (echt.beutel) merke(z, `${h.name} trägt jetzt ${h.beutel} Beutel.`);
+    }
+    if (c.offen) {
+      // Mehrere Tipps nacheinander ergeben nur eine Zeile in „Was geschah“.
+      const davor = z.protokoll.at(-1);
+      if (davor?.runde === z.runde && !davor.nurSL && davor.text.startsWith(`${c.text}: `)) z.protokoll.pop();
+      merke(z, `${c.text}: ${z.zaehler[a.id]}.`);
+    }
   },
   nachricht(z, a, inhalt) {
     if (!Object.hasOwn(ARTEN, a.art)) fehler('Bitte wähle eine Art: Geheim, Teilen oder Neutral.');
@@ -383,7 +478,7 @@ const LEITER = {
     const stufe = (c ? [...inhalt.ergebnis].sort((x, y) => y.ab - x.ab).find((x) => wert >= x.ab) : inhalt.ergebnis.find((x) => x.id === a.wahl))
       || fehler('Bitte wähle, wie die Quest ausgegangen ist.');
     z.helden.forEach((h) => { h.gold += stufe.gold; });
-    z.ergebnis = { gold: stufe.gold, text: stufe.text, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
+    z.ergebnis = { gold: stufe.gold, text: stufe.text, name: stufe.name || null, wirkung: stufe.wirkung || null, echt: wirke(z, { ruf: stufe.ruf }, null, inhalt) };
     z.phase = 'ende'; z.gelegenheit = null;
     merke(z, `Die Quest ist vorbei.${c ? ` ${c.text}: ${wert}.` : ''}`);
   },
@@ -391,7 +486,11 @@ const LEITER = {
     if (z.phase !== 'ende') fehler('Die Quest ist noch nicht vorbei.');
     z.helden.forEach((h) => { h.gold = Math.max(0, h.gold - z.ergebnis.gold); });
     nimmZurueck(z, z.ergebnis.echt, null, inhalt);
-    z.phase = 'quest'; z.ergebnis = null;
+    z.phase = 'quest'; z.ergebnis = null; z.abschluss = false;
+  },
+  abschluss_zeigen(z, a, inhalt) {
+    if (z.phase !== 'ende' || !inhalt.abschluss) fehler('Die Schlussseite gibt es erst am Ende.');
+    z.abschluss = !z.abschluss;
   },
   // Andere oder nächste Quest. Ruf, Gold und Loyalität bleiben, alles andere beginnt neu.
   // Ob es die Quest gibt, hat der Server schon geprüft.
@@ -400,10 +499,12 @@ const LEITER = {
     if (z.phase === 'ende') {
       (z.chronik ||= []).push({
         titel: inhalt.titel,
+        wirkung: wirkungen(z, inhalt),
+        ausgang: z.ergebnis ? [z.ergebnis.name, z.ergebnis.text].filter(Boolean).join(': ') : '',
         entscheidungen: z.erledigt.map((x) => `${x.held ? `${z.helden.find((h) => h.id === x.held)?.name || '?'}: ` : ''}${inhalt.entscheidungen[x.id].text}`),
       });
     }
-    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null });
+    Object.assign(z, { quest: a.quest, phase: 'lobby', runde: 0, runden: 0, nachrichten: [], proben: [], gelegenheit: null, erledigt: [], zaehler: {}, gesendet: [], ergebnis: null, wahl: null, betroffen: null, brett: null, orte: {}, protokoll: [], abschluss: false });
     z.helden.forEach((h) => { Object.assign(h, { leben: h.max, beutel: 0, loyalStart: h.loyal }); delete h.zug; });
   },
 };
@@ -421,9 +522,13 @@ const platz = (a) => {
 const zeichenNr = (b, nr) => b.zeichen.find((x) => x.nr === nr) || fehler('Dieses Zeichen gibt es nicht mehr.');
 
 Object.assign(LEITER, {
-  brett_figur(z, a) {
+  brett_figur(z, a, inhalt) {
     const { id } = held(z, a.held);
-    if (a.weg) delete brettVon(z).figuren[id]; else brettVon(z).figuren[id] = platz(a);
+    if (a.weg) { delete brettVon(z).figuren[id]; return; }
+    const p = (brettVon(z).figuren[id] = platz(a));
+    // Zieht der Spielleiter eine Figur, zählt der nächste Ort als ihr Standort.
+    const k = landkarte(inhalt);
+    if (k) (z.orte ||= {})[id] = naechsterOrt(k, p.x, p.y);
   },
   brett_zeichen(z, a) {
     const b = brettVon(z);
@@ -438,7 +543,7 @@ Object.assign(LEITER, {
     b.zeichen.push({ nr: ++z.nr, art: a.art, name, ...platz(a) });
   },
   // Leerer Text nimmt den Aushang ab.
-  brett_text(z, a) { brettVon(z).text = typeof a.text === 'string' ? a.text.trim().slice(0, 600) : ''; },
+  brett_text(z, a) { brettVon(z).text = typeof a.text === 'string' ? a.text.trim().slice(0, 2000) : ''; },
   brett_leeren(z) { z.brett = { ...leeresBrett(), ...(z.brett?.klang && { klang: z.brett.klang }) }; },
   // Ton für das Spielfeld. Nur ändern, was mitgeschickt wird. Ein Geräusch bekommt eine Nummer, damit jedes Gerät es genau einmal spielt.
   brett_klang(z, a) {
@@ -471,19 +576,25 @@ export function anwenden(alt, rolle, aktion, inhalt, zufall = Math.random) {
 export function sicht(z, rolle, inhalt) {
   const marken = inhalt.marken.map((m) => (m === 'letzte' ? z.runden : m));
   const zweig = z.wahl?.zweig || null;
-  const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
+  const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, hinweis: c.hinweis, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
   const abladen = Object.values(inhalt.zaehler).find((c) => c.abladen)?.abladen || null;
   const kopf = {
-    regeln: regelnFuer(z), questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
+    // Eine Quest darf die Helferwürfel begrenzen; was der Spielleiter einstellt, geht vor.
+    regeln: { ...regelnFuer(z), ...(inhalt.helferMax != null && z.einstellungen?.zahlen?.helferMax == null && { helferMax: inhalt.helferMax }) }, questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
     offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen && (!c.zweig || c.zweig === zweig)).map(zaehler),
     punkte: maxPunkte(z), taten: inhalt.taten, nurProben: inhalt.proben,
+    // Was Drohen außer Ruf noch bewirkt, nur bei Zählern, die alle sehen
+    beiDrohen: Object.entries(inhalt.beiDrohen).filter(([id]) => inhalt.zaehler[id]?.offen).map(([id, n]) => `${inhalt.zaehler[id].text} ${n > 0 ? '+' : '−'}${Math.abs(n)}`),
     marken, phase: z.phase, runde: z.runde, runden: z.runden,
     ruf: z.ruf, proben: z.proben, ergebnis: z.ergebnis && { gold: z.ergebnis.gold, text: z.ergebnis.text },
     brett: brettSicht(z),
+    abschluss: abschluss(z, inhalt),
+    // Namen der Orte auf der Karte dieser Quest
+    orte: Object.fromEntries(Object.entries(landkarte(inhalt)?.orte || {}).map(([id, [name]]) => [id, name])),
   };
   const offen = (h) => {
     const { id, name, frei, leben, max, beutel, gold } = h;
-    return { id, name, frei, leben, max, beutel, gold, klasse: HELDEN[id].klasse, punkte: zugZeit(z) ? zugVon(z, h).punkte : null };
+    return { id, name, frei, leben, max, beutel, gold, klasse: HELDEN[id].klasse, punkte: zugZeit(z) ? zugVon(z, h).punkte : null, ort: ortVon(z, h, inhalt) };
   };
   const mitWuerfeln = (h) => ({
     ...offen(h), vorteil: heldWerte(z, h.id).vorteil,
@@ -520,8 +631,12 @@ export function sicht(z, rolle, inhalt) {
   };
   const ruft = (h) => (z.gelegenheit?.held === h.id && z.gelegenheit.status === 'wartet') || (!!z.wahl && !z.wahl.zweig && !z.wahl.stimmen[h.id]);
   return {
-    ...kopf, rolle, wahl: meineWahl(), ich: { ...mitWuerfeln(ich), ...(schalter(z).loyalSichtbar && { loyal: ich.loyal }) }, helden: z.helden.map(offen), gelegenheit: g,
-    zug: zug && { punkte: zug.punkte, probe: zug.probe, gratis: zug.gratis, letzte: zug.zurueck.at(-1)?.tat || null },
+    // Manche Ausgänge der Wahl nehmen die eigene Figur aus der Hand.
+    ...kopf, rolle, wahl: meineWahl(), ohneZug: !!(z.wahl?.zweig && inhalt.wahl?.zweige?.[z.wahl.zweig]?.ohneZug?.includes(z.wahl.gilt[rolle])), ich: { ...mitWuerfeln(ich), ...(schalter(z).loyalSichtbar && { loyal: ich.loyal }) }, helden: z.helden.map(offen), gelegenheit: g,
+    zug: zug && { punkte: zug.punkte, probe: zug.probe, gratis: zug.gratis, letzte: zug.zurueck.at(-1)?.tat || null,
+      // Wohin der nächste Schritt führen kann
+      nach: landkarte(inhalt) ? nachbarn(landkarte(inhalt), ortVon(z, ich, inhalt)) : [],
+      helfen: helfbar(z, ich, inhalt) },
     // Die Figuren auf diesem Handy (zwei, wenn jemand allein spielt)
     meine: eigene(z, ich).map((h) => ({
       id: h.id, name: h.name, post: post(h), ruft: ruft(h),

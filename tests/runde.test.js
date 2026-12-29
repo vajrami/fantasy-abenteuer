@@ -205,7 +205,7 @@ test('Quest wechseln: Ruf, Gold und Loyalität bleiben, eigene Zähler und Ergeb
   assert.equal(a.inhalt.titel, 'Testquest 2');
   assert.deepEqual([a.sicht.phase, a.sicht.ruf, a.sicht.helden[0].loyal, a.sicht.helden[0].beutel, a.sicht.abladen], ['lobby', 1, 6, 0, null]);
   assert.deepEqual(a.sicht.helden[0].loyalGrenzen, [4, 8]);
-  assert.deepEqual(a.sicht.chronik, [{ titel: 'Testquest', entscheidungen: ['Ida: Nehmen'] }]);
+  assert.deepEqual(a.sicht.chronik, [{ titel: 'Testquest', wirkung: [], ausgang: 'Zu wenig.', entscheidungen: ['Ida: Nehmen'] }]);
   a = await sl({ typ: 'starten' });
   assert.deepEqual([a.sicht.runden, a.sicht.offen.map((c) => `${c.stand}/${c.ziel}`)], [6, ['0/6', '0/3']]);
   const spieler = await bearbeite(d, { art: 'aktion', code, token: ida.token, aktion: { typ: 'probe', fertigkeit: 'drohen' } });
@@ -268,13 +268,14 @@ test('Spielfeld: nur der Spielleiter setzt Figuren, Zeichen und Aushang', () => 
   const { nr } = z.brett.zeichen[0];
   z = sl(z, { typ: 'brett_zeichen', nr, x: 30, y: 40 });
   z = sl(z, { typ: 'brett_text', text: 'Ihr seid da.' });
-  assert.deepEqual(sicht(z, 'heiler', inhalt).brett, { figuren: { krieger: { x: 500, y: 200 } }, zeichen: [{ nr, art: 'gegner', name: 'Knecht', x: 30, y: 40 }], text: 'Ihr seid da.' });
+  const { heiler: start } = z.brett.figuren; // vom Start der Quest
+  assert.deepEqual(sicht(z, 'heiler', inhalt).brett, { figuren: { krieger: { x: 500, y: 200 }, heiler: start }, zeichen: [{ nr, art: 'gegner', name: 'Knecht', x: 30, y: 40 }], text: 'Ihr seid da.' });
   assert.throws(() => sl(z, { typ: 'brett_figur', held: 'krieger', x: 1001, y: 0 }), /nicht auf der Karte/);
   assert.throws(() => sl(z, { typ: 'brett_zeichen', art: 'constructor', x: 1, y: 1 }), /gibt es nicht/);
   assert.throws(() => anwenden(z, 'krieger', { typ: 'brett_text', text: 'x' }, inhalt), /geht hier nicht/);
   z = sl(z, { typ: 'brett_zeichen', nr, weg: true });
   z = sl(z, { typ: 'brett_figur', held: 'krieger', weg: true });
-  assert.deepEqual([z.brett.figuren, z.brett.zeichen], [{}, []]);
+  assert.deepEqual([z.brett.figuren, z.brett.zeichen], [{ heiler: start }, []]);
 });
 
 test('Spielfeld zum Zeigen: Raumcode genügt und verrät nichts Geheimes', async () => {

@@ -19,6 +19,7 @@ supabase/functions/spiel/    der Server (Edge Function "spiel")
   werte.js                   Zahlen, Namen, Helden, Bezeichnungen
   quest.js                   Standardwerte einer Quest
   logik.js                   reine Spiellogik, kein Netz
+  orte.js                    Orte und Wege der Dorfkarten
   einstellungen.js           was der Spielleiter je Raum ändern darf
   kern.js                    Anfragen, Kennwort, wer darf was
   index.js                   Verbindung zur Datenbank
@@ -38,6 +39,7 @@ tests/                       node --test
 | Geschichte, Zähler, Ergebnis einer Quest | Quest-Inhalt, siehe `docs/quests.md` |
 | Musik, Kulissen, Geräusche (Liste) | `werte.js` (`KLAENGE`), Dateien in `spiel/klang/` aus `tools/klang.py`, Abspielen in `spiel/js/klang.js` |
 | Stimmungsbilder | `tools/bilder.py` |
+| Orte und Wege einer Karte | Zeichnung in `tools/*.py` und `supabase/functions/spiel/orte.js` (ein Test vergleicht beide) |
 | Quellen und Lizenzen | `spiel/QUELLEN.md` |
 | Farben, Schriften | `spiel/css/runde.css`, ganz oben |
 | Name des Spiels | `spiel/js/config.js` |

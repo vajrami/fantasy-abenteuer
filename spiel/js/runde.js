@@ -32,7 +32,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   const melde = (text) => { zettel.textContent = text; zettel.classList.add('da'); clearTimeout(zettelUhr); zettelUhr = setTimeout(() => zettel.classList.remove('da'), 4000); };
 
   // --- Verbindung ---
-  function uebernimm(antwort) {
+  function uebernimm(antwort, eigen = false) {
     if (antwort.inhalt) inhalt = antwort.inhalt;
     if (antwort.gleich || (stand && antwort.version < stand.version)) return false;
     const alt = stand?.sicht;
@@ -45,6 +45,9 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     }
     if (alt && alt.ich?.id !== neu.ich?.id) return true;
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
+    // Bucht jemand anders Beutel auf mich, sage ich es, sonst trage ich sie doppelt ein.
+    const bekommen = !eigen && neu.rolle !== 'sl' && alt ? neu.ich.beutel - alt.ich.beutel : 0;
+    if (bekommen > 0) { melde(`Du hast ${bekommen} Beutel bekommen.`); navigator.vibrate?.(120); }
     if (alt && neu.rolle !== 'sl') {
       if (spieler.neuePost(alt, neu)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
       else if (neu.wahl && !alt.wahl) { merk.tab = 'held'; melde('Du musst dich entscheiden.'); navigator.vibrate?.([80, 60, 80]); }
@@ -68,7 +71,11 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   let gedrueckt = false;
   wurzel.addEventListener('pointerdown', () => { gedrueckt = true; });
   for (const art of ['pointerup', 'pointercancel']) addEventListener(art, () => setTimeout(() => { gedrueckt = false; }, 50));
-  const zeichneRuhig = () => (gedrueckt ? setTimeout(zeichneRuhig, 150) : zeichne());
+  // Ein Fehler beim Zeichnen darf das Abfragen nie beenden und ist auch keine fehlende Verbindung.
+  const zeichneRuhig = () => {
+    if (gedrueckt) return setTimeout(zeichneRuhig, 150);
+    try { zeichne(); } catch (e) { console.error(e); }
+  };
 
   async function hole() {
     clearTimeout(uhr);
@@ -100,7 +107,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     if (beschaeftigt) return false;
     beschaeftigt = true; wurzel.classList.add('wartet');
     try {
-      uebernimm(await sende({ art: 'aktion', ...platz, aktion }));
+      uebernimm(await sende({ art: 'aktion', ...platz, aktion }), true);
       ohneNetz = false; zeichne(nachOben);
       return true;
     } catch (e) {
@@ -116,7 +123,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     const neu = { ...platz, figur };
     try {
       const antwort = await sende({ art: 'stand', ...neu });
-      platz = neu; schreib(platz); merk.extra = 0; merk.geben = 1; ohneNetz = false;
+      platz = neu; schreib(platz); merk.extra = 0; merk.helfer = null; merk.abladen = false; merk.drohen = false; merk.geben = 1; ohneNetz = false;
       stand = { version: antwort.version, sicht: antwort.sicht };
       zeichne(true);
     } catch (e) {
@@ -186,6 +193,8 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     const hoehe = scrollY;
     const setze = (...kinder) => ersetze(wurzel, kinder, feldId && !nachOben ? aktiv : null);
     if (!platz) setze(...startseite(), zettel);
+    // Der Spielleiter braucht den Inhalt zur laufenden Quest. Fehlt er, holt ihn die nächste Abfrage.
+    else if (stand?.sicht.rolle === 'sl' && inhalt?.id !== stand.sicht.questId) setze(h('p', { class: 'lade' }, 'Die neue Quest wird geladen …'), zettel);
     else if (!stand) setze(h('p', { class: 'lade' }, ohneNetz ? 'Keine Verbindung. Ich versuche es weiter …' : 'Dein Platz wird gesucht …'), knopf('Zur Startseite', () => verlasse(), 'leise'), zettel);
     else {
       const s = stand.sicht, istSL = s.rolle === 'sl', { TABS } = istSL ? leiter : spieler;
