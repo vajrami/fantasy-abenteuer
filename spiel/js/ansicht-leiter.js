@@ -19,13 +19,15 @@ export function leiterAnsicht(s, app) {
   const buchbar = (id) => inhalt.zaehler[id]?.je || inhalt.zaehler[id]?.kostet;
   const fuerWen = () => h('fieldset', {}, h('legend', {}, 'Für wen wird gebucht?'),
     s.helden.map((x) => knopf(x.name, () => { merk.wer = x.id; app.zeichne(); }, 'wahl', { 'aria-pressed': String(x.id === wer?.id) })));
-  const zaehler = (id) => {
+  const zaehler = (id, platz) => {
     const c = s.zaehler[id], regel = inhalt.zaehler[id];
     const buche = (menge) => tu({ typ: 'zaehler', id, menge, held: wer?.id });
-    const dazu = [regel.kostet && `zieht ${regel.kostet} Punkt ab`, regel.je && `gibt ${folgeText(regel.je)}`].filter(Boolean).join(', ');
+    const dazu = [regel.kostet && `zieht ${regel.kostet} Punkt ab`, regel.je && `gibt ${folgeText(regel.je)}`, regel.auch && `zählt auch ${inhalt.zaehler[regel.auch].text}`].filter(Boolean).join(', ');
     // Die Erfolge des letzten Wurfs mit einem Tipp eintragen, aber nur einmal.
     const marke = wurf && `${id}:${wurf.nr}`;
-    const offen = wurf?.erfolge > 0 && regel.proben?.includes(wurf.fertigkeit) && c.stand < c.max && !merk.gebucht?.includes(marke);
+    // Nur ein frischer Wurf von jemandem, der an diesem Ort steht.
+    const dabei = !platz || [undefined, null, platz].includes(s.helden.find((x) => x.id === wurf?.held)?.ort);
+    const offen = wurf?.erfolge > 0 && wurf.runde === s.runde && dabei && regel.proben?.includes(wurf.fertigkeit) && c.stand < c.max && !merk.gebucht?.includes(marke);
     return h('div', {}, h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, c.bild && zeichen(c.bild), h('span', {}, c.text, dazu && h('small', {}, `+1 ${dazu}`))),
       stufen(c.stand, c.text, buche, { max: c.max, anzeige: c.ziel == null ? String(c.stand) : `${c.stand} von ${c.ziel}` })),
     offen && knopf(`${erfolgeText(wurf.erfolge)} von ${name(wurf.held)} eintragen`, async () => {
@@ -142,15 +144,18 @@ export function leiterAnsicht(s, app) {
     a.feld === 'wahl' && wahl && !zweig && wahlfeld(),
     a.tabelle && tabelle(a),
     a.zaehler?.some(buchbar) && s.helden.length > 0 && fuerWen(),
-    a.zaehler?.map(zaehler),
+    a.zaehler?.map((id) => zaehler(id, a.platz)),
     a.fragen?.length > 0 && h('details', { id: `fragen-${a.id}` }, h('summary', {}, 'Antworten auf Nachfragen'), h('dl', {}, a.fragen.map(([f, t]) => [h('dt', {}, fuelle(f)), h('dd', {}, fuelle(t))]))),
-    vorschlaege(a.nachrichten),
+    a.eine && a.nachrichten?.some((id) => s.gesendet.includes(id))
+      ? [vorschlaege(a.nachrichten.filter((id) => s.gesendet.includes(id))),
+        h('details', { id: `mehr-${a.id}` }, h('summary', {}, 'Weitere Vorschläge'), vorschlaege(a.nachrichten.filter((id) => !s.gesendet.includes(id))))]
+      : vorschlaege(a.nachrichten),
     a.entscheidungen?.length > 0 && h('div', { class: 'entscheidungen' }, h('h3', {}, 'Was tun die Helden?'), a.entscheidungen.map(entscheidung)),
   ];
 
   const gelegenheit = (empfohlen) => {
     const g = s.gelegenheit;
-    const ueblich = inhalt.abschnitte.filter((a) => a.gelegenheit).map((a) => a.wann).join(' und ');
+    const ueblich = inhalt.abschnitte.filter((a) => a.gelegenheit && !(a.wann < s.runde)).map((a) => a.wann).join(' und ');
     const mitte = !g ? [h('p', {}, empfohlen ? 'In dieser Runde ist eine Gelegenheit dran. Ein zufälliger Held würfelt auf Wahrnehmung.' : `Ein Held bemerkt vielleicht etwas.${ueblich ? ` Üblich in Runde ${ueblich}.` : ''}`),
       h('div', { class: 'knoepfe' }, knopf('Zufälliger Held', () => tu({ typ: 'gelegenheit' }), 'zweit'), s.helden.map((x) => knopf(x.name, () => tu({ typ: 'gelegenheit', held: x.id }), 'leise', { disabled: !x.leben })))]
       : g.status === 'wartet' ? [h('p', {}, `${name(g.held)} würfelt gerade am Handy.`), knopf('Abbrechen', () => tu({ typ: 'gelegenheit_schliessen' }), 'leise')]

@@ -119,7 +119,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     const neu = { ...platz, figur };
     try {
       const antwort = await sende({ art: 'stand', ...neu });
-      platz = neu; schreib(platz); merk.extra = 0; merk.helfer = 0; merk.abladen = false; merk.drohen = false; merk.geben = 1; ohneNetz = false;
+      platz = neu; schreib(platz); merk.extra = 0; merk.helfer = null; merk.abladen = false; merk.drohen = false; merk.geben = 1; ohneNetz = false;
       stand = { version: antwort.version, sicht: antwort.sicht };
       zeichne(true);
     } catch (e) {
