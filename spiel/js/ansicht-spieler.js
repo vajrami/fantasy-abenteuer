@@ -1,4 +1,4 @@
-import { erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { abschlussBlatt, erfolgeText, gruppenleiste, h, herzen, knopf, punkteText, punktbild, R, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
 import { aushang, spielfeld, szene } from './ansicht-brett.js';
 
 export const TABS = [['held', 'Held', 'helden'], ['post', 'Post', 'brief'], ['proben', 'Würfeln', 'wuerfel'], ['dorf', 'Dorf', 'dorf']];
@@ -114,6 +114,7 @@ export function spielerAnsicht(s, app) {
 
   const seiten = {
     held: () => [
+      abschlussBlatt(s),
       wahlblatt(),
       gelegenheit(),
       s.phase === 'lobby' && szene(s.karte),

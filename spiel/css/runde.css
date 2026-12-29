@@ -187,3 +187,4 @@ summary .mitbild{display:inline-flex;vertical-align:middle}
 
 /* Ohne Karte nutzt der große Bildschirm die ganze Breite */
 @media(min-width:800px){.grossbild main.ohne-karte{grid-template-columns:minmax(0,1fr)}.grossbild .ohne-karte .daneben>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;align-content:start}.grossbild .ohne-karte .szene{grid-column:1/-1;max-height:20vh;justify-self:center}}
+.abschluss h3{margin-top:8px}.grossbild main>.abschluss{justify-self:center;width:min(900px,100%)}

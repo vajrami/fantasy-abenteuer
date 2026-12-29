@@ -1,7 +1,7 @@
 // Das gemeinsame Spielfeld: Karte mit Figuren und Zeichen, dazu ein Aushang des Spielleiters.
 // Drei Nutzer: der große Bildschirm (nur schauen), der Spielleiter (lenkt) und die Helden (Reiter "Dorf").
 // Hier kommt nur an, was alle sehen dürfen.
-import { gruppenleiste, h, herzen, knopf, R, setzeRegeln, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
+import { abschlussBlatt, gruppenleiste, h, herzen, knopf, R, setzeRegeln, stufen, wappen, wurfbild, zeichen, zeitleiste } from './bauteile.js';
 import { tonanlage } from './klang.js';
 
 // Wer auf demselben Fleck steht, rückt nebeneinander, damit keiner den anderen verdeckt.
@@ -160,7 +160,7 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
       h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`),
         R.klaenge && knopf(ton.an ? 'Ton ausschalten' : 'Ton einschalten', () => { ton.schalte(!ton.an); zeichne(); }, 'leise'),
         knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
-      h('main', { class: s.karte ? null : 'ohne-karte' },
+      s.abschluss ? h('main', { class: 'ohne-karte' }, abschlussBlatt(s)) : h('main', { class: s.karte ? null : 'ohne-karte' },
         s.karte && h('div', { class: 'buehne' }, spielfeld(s, svg)),
         h('div', { class: 'daneben' },
           h('section', {},
