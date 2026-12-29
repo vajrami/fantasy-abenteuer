@@ -18,6 +18,8 @@ Waren alle dran, beginnt die nächste Runde.
 Die App zählt die Punkte in den Runden mit (nicht beim König und nicht nach der Glocke).
 
 **Laufen:** Jeder zieht seine Figur selbst. Am Handy stehen unter „Dein Zug“ die Orte, die einen Weg entfernt sind. Ein Tipp kostet den Punkt und bewegt die Figur auf dem Spielfeld. Alle beginnen beim Karren. Der Spielleiter kann Figuren weiterhin frei setzen; dann gilt der nächste Ort.
+Beutel geben, Aufhelfen und Heilen gehen nur, wenn beide Figuren am selben Ort stehen. Manche Aufgaben haben einen eigenen Knopf für alle am Ort (1 Punkt), zum Beispiel beim Helfen.
+Beim Rundenwechsel wird der Aushang abgenommen.
 Liegt man laut Karte nicht beim Karren, fragt die App vor dem Abladen nach. Sie verbietet es nicht.
 - Der Schurke läuft einmal pro Zug gratis. Der Heiler heilt 3 Leben für 1 Punkt, auch sich selbst.
 - Vertippt? Alles außer dem Würfeln kann man in derselben Runde zurücknehmen.
