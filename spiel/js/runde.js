@@ -71,7 +71,11 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   let gedrueckt = false;
   wurzel.addEventListener('pointerdown', () => { gedrueckt = true; });
   for (const art of ['pointerup', 'pointercancel']) addEventListener(art, () => setTimeout(() => { gedrueckt = false; }, 50));
-  const zeichneRuhig = () => (gedrueckt ? setTimeout(zeichneRuhig, 150) : zeichne());
+  // Ein Fehler beim Zeichnen darf das Abfragen nie beenden und ist auch keine fehlende Verbindung.
+  const zeichneRuhig = () => {
+    if (gedrueckt) return setTimeout(zeichneRuhig, 150);
+    try { zeichne(); } catch (e) { console.error(e); }
+  };
 
   async function hole() {
     clearTimeout(uhr);
@@ -189,6 +193,8 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     const hoehe = scrollY;
     const setze = (...kinder) => ersetze(wurzel, kinder, feldId && !nachOben ? aktiv : null);
     if (!platz) setze(...startseite(), zettel);
+    // Der Spielleiter braucht den Inhalt zur laufenden Quest. Fehlt er, holt ihn die nächste Abfrage.
+    else if (stand?.sicht.rolle === 'sl' && inhalt?.id !== stand.sicht.questId) setze(h('p', { class: 'lade' }, 'Die neue Quest wird geladen …'), zettel);
     else if (!stand) setze(h('p', { class: 'lade' }, ohneNetz ? 'Keine Verbindung. Ich versuche es weiter …' : 'Dein Platz wird gesucht …'), knopf('Zur Startseite', () => verlasse(), 'leise'), zettel);
     else {
       const s = stand.sicht, istSL = s.rolle === 'sl', { TABS } = istSL ? leiter : spieler;
