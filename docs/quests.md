@@ -43,6 +43,7 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `gelegenheiten` | wie Nachrichten ohne `an`; die App würfelt eine aus |
 | `abschnitte` | `id`, `titel`, `wann` (Runde, `"letzte"` für die letzte Runde, `"jede"` für jede Runde, `"glocke"`, `"ende"`) oder `ort: true`; dazu `vorlesen`, `notiz`, `fragen`, `nachrichten`, `zaehler`, `entscheidungen`, `gelegenheit`, `tabelle`, `feld`, `zweig`, `vorWahl`, `betroffen` |
 | `texte` | `vorher`, `ankunft`, `schlussKnopf`, `schluss`, `vorbei`, `zuSpaet`, `sagt`, `kartenHinweis`, `helfer`, `vorzeitig` (Knopf "direkt zum Schluss") |
+| `helferMax` | Höchstens so viele Würfel durch Helfer, wenn die Quest davon abweicht |
 | `punkte` | Aktionspunkte pro Zug, wenn die Quest davon abweicht |
 | `taten`, `proben` | Nur diese Taten (`schritt`, `rasten`, `aufhelfen`, `heilen`, `geben`, `anderes`) oder Proben erlauben |
 | `wahl` | Geheime Wahl am Handy, siehe unten |

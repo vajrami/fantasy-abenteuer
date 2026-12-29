@@ -566,7 +566,8 @@ export function sicht(z, rolle, inhalt) {
   const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, hinweis: c.hinweis, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
   const abladen = Object.values(inhalt.zaehler).find((c) => c.abladen)?.abladen || null;
   const kopf = {
-    regeln: regelnFuer(z), questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
+    // Eine Quest darf die Helferwürfel begrenzen; was der Spielleiter einstellt, geht vor.
+    regeln: { ...regelnFuer(z), ...(inhalt.helferMax != null && z.einstellungen?.zahlen?.helferMax == null && { helferMax: inhalt.helferMax }) }, questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,
     offen: Object.entries(inhalt.zaehler).filter(([, c]) => c.offen && (!c.zweig || c.zweig === zweig)).map(zaehler),
     punkte: maxPunkte(z), taten: inhalt.taten, nurProben: inhalt.proben,
     // Was Drohen außer Ruf noch bewirkt, nur bei Zählern, die alle sehen
