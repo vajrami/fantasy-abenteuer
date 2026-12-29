@@ -101,3 +101,10 @@ test('Schlussseite: erst auf Knopfdruck, nur Sätze mit „wirkung“', () => {
   z = sl2(z, { typ: 'abschluss_zeigen' });
   assert.deepEqual(sicht(z, 'brett', mit).abschluss.quests.map((q) => q.wirkung), [['Gewonnen.', 'krieger half.']]);
 });
+
+test('Eine Quest begrenzt die Helferwürfel, der Spielleiter geht vor', () => {
+  const mit = { ...inhalt, helferMax: 1 };
+  const z = gestartet();
+  assert.equal(sicht(z, 'krieger', mit).regeln.helferMax, 1);
+  assert.equal(sicht(sl(z, { typ: 'regel', id: 'helferMax', menge: 1 }), 'krieger', mit).regeln.helferMax, 3);
+});
