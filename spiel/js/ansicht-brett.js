@@ -57,7 +57,7 @@ export const aushang = (s) => s.brett.text && h('section', { class: 'brief' }, h
 // Kleiner Knopf unter Vorlesetexten: den Text für alle auf das Spielfeld hängen.
 export function zeigeKnopf(s, app, text) {
   const haengt = s.brett.text === text.trim().slice(0, 2000);
-  return knopf(haengt ? 'Vom Spielfeld nehmen' : 'Auf dem Spielfeld zeigen', () => app.tu({ typ: 'brett_text', text: haengt ? '' : text }), 'leise');
+  return knopf(haengt ? (s.karte ? 'Vom Spielfeld nehmen' : 'Aushang abnehmen') : s.karte ? 'Auf dem Spielfeld zeigen' : 'Allen zeigen', () => app.tu({ typ: 'brett_text', text: haengt ? '' : text }), 'leise');
 }
 
 // --- Spielleiter: erst wählen, was bewegt wird, dann auf die Karte tippen ---
@@ -160,14 +160,14 @@ export function starteBrett(wurzel, { sende, ladeKarte, code, beende, takt = 200
       h('header', { class: 'kopf' }, h('div', { class: 'kopfzeile' }, h('h1', {}, s.quest), h('span', {}, `Raumcode ${code.toUpperCase()}`),
         R.klaenge && knopf(ton.an ? 'Ton ausschalten' : 'Ton einschalten', () => { ton.schalte(!ton.an); zeichne(); }, 'leise'),
         knopf('Schließen', beende, 'leise')), zeitleiste(s), gruppenleiste(s)),
-      h('main', {},
+      h('main', { class: s.karte ? null : 'ohne-karte' },
         s.karte && h('div', { class: 'buehne' }, spielfeld(s, svg)),
         h('div', { class: 'daneben' },
           h('section', {},
             szene(s.karte),
             aushang(s),
             s.ergebnis && h('div', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`)),
-            letzte && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
+            letzte && s.phase !== 'ende' && h('div', { class: 'blatt' }, h('b', {}, `${s.helden.find((x) => x.id === letzte.held)?.name || '?'}: ${R.fertigkeiten[letzte.fertigkeit]}`), wurfbild(letzte)),
             h('ul', { class: 'gruppe-liste' }, s.helden.map((x) => h('li', {}, wappen(x.id), h('div', {}, h('b', {}, x.name), h('small', {}, x.klasse)), herzen(x.leben, x.max), (s.abladen || x.beutel > 0) && h('span', {}, `${x.beutel} Beutel`)))),
             !s.helden.length && h('p', { class: 'hinweis' }, `Mitspielen: Seite öffnen und den Code ${code.toUpperCase()} eingeben.`)))),
     );

@@ -25,11 +25,13 @@ export function leiterAnsicht(s, app) {
     const dazu = [regel.kostet && `zieht ${regel.kostet} Punkt ab`, regel.je && `gibt ${folgeText(regel.je)}`, regel.auch && `zählt auch ${inhalt.zaehler[regel.auch].text}`].filter(Boolean).join(', ');
     // Jeder Wurf dieser Runde, der hier passt, lässt sich mit einem Tipp eintragen, jeder nur einmal.
     const passend = s.proben.filter((p) => p.runde === s.runde && p.erfolge > 0 && regel.proben?.includes(p.fertigkeit)
-      && (!platz || !p.ort || p.ort === platz) && !merk.gebucht?.includes(`${id}:${p.nr}`));
+      && (!platz || !p.ort || p.ort === platz) && (!regel.nurWahl || s.wahl?.gilt?.[p.held] === regel.nurWahl) && !merk.gebucht?.includes(`${id}:${p.nr}`));
+    // "runter": Erfolge ziehen ab, z. B. von der Macht eines Gegners.
+    const richtung = regel.runter ? -1 : 1;
     return h('div', {}, h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, c.bild && zeichen(c.bild), h('span', {}, c.text, dazu && h('small', {}, `+1 ${dazu}`))),
       stufen(c.stand, c.text, buche, { max: c.max, anzeige: c.ziel == null ? String(c.stand) : `${c.stand} von ${c.ziel}` })),
-    c.stand < c.max && passend.map((p) => knopf(`${erfolgeText(p.erfolge)} von ${name(p.held)} eintragen`, async () => {
-      if (await tu({ typ: 'zaehler', id, menge: p.erfolge, held: p.held })) { (merk.gebucht ||= []).push(`${id}:${p.nr}`); app.zeichne(); }
+    (regel.runter ? c.stand > 0 : c.stand < c.max) && passend.map((p) => knopf(`${erfolgeText(p.erfolge)} von ${name(p.held)} ${regel.runter ? 'abziehen' : 'eintragen'}`, async () => {
+      if (await tu({ typ: 'zaehler', id, menge: richtung * p.erfolge, held: p.held })) { (merk.gebucht ||= []).push(`${id}:${p.nr}`); app.zeichne(); }
     }, 'leise')));
   };
 
@@ -197,7 +199,7 @@ export function leiterAnsicht(s, app) {
       const vorDerWahl = wahl && !zweig;
       const letzte = s.proben.at(-1);
       return [
-        s.ergebnis && [ergebnis(), questwahl()],
+        s.ergebnis && ergebnis(),
         zweig && s.phase === 'quest' && wahlfeld(),
         letzte && h('section', { class: 'blatt schmal' }, h('b', {}, `${name(letzte.held)}: ${FERTIGKEITEN[letzte.fertigkeit]}`), wurfbild(letzte)),
         inRunde && standorte(),
@@ -205,6 +207,8 @@ export function leiterAnsicht(s, app) {
           s.helden.map((x) => h('span', { class: 'mitbild' }, x.name, punktbild(x.punkte, s.punkte)))),
         dran.map((a) => h('section', {}, h('h2', {}, a.titel), abschnitt(a))),
         !dran.length && h('section', {}, h('h2', {}, s.runde === s.runden ? 'Letzte Runde' : `Runde ${s.runde}`), h('p', {}, 'Nichts Festes geplant. Frag die Helden: „Was macht ihr als Nächstes?“')),
+        // Erst die Schlussszenen, dann die nächste Quest.
+        s.ergebnis && questwahl(),
         inRunde && inhalt.gelegenheiten.length > 0 && gelegenheit(dran.some((a) => a.gelegenheit) && !merk.gelegenheitIn?.includes(s.runde)),
         erinnerungen(),
         s.phase === 'quest' && !vorDerWahl && h('div', { class: 'weiter' },

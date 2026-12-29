@@ -204,3 +204,6 @@ summary .mitbild{display:inline-flex;vertical-align:middle}
 .zeit .legende,.gruppe .legende{width:100%;color:var(--kopfschrift);font-family:var(--text);font-size:15px}
 p>b{font-family:var(--text);font-weight:700}
 .nachfrage{display:grid;gap:8px}
+
+/* Ohne Karte nutzt der große Bildschirm die ganze Breite */
+@media(min-width:800px){.grossbild main.ohne-karte{grid-template-columns:minmax(0,1fr)}.grossbild .ohne-karte .daneben>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;align-content:start}.grossbild .ohne-karte .szene{grid-column:1/-1;max-height:20vh;justify-self:center}}
