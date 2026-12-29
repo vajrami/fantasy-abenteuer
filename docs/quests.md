@@ -25,6 +25,7 @@ Alles außer `titel` und `ergebnis` darf fehlen. Die Standardwerte stehen in `su
 | `zaehler` | Zähler nach Kennung: `text`, `ziel` (Zahl, `"figuren"` oder Liste für 2 bis 5 Figuren). Mit `offen: true` sehen ihn alle. Weitere: `start`, `max`, `einheit`, `bild`, `abladen` |
 | `zielBeutel` | Kurzform: legt den offenen Zähler `karren` an, in den Beutel abgeladen werden |
 | `proben` (im Zähler) | z. B. `["kampf"]`: Nach so einem Wurf kann der Spielleiter die Erfolge mit einem Tipp eintragen |
+| `knopf`, `platz`, `ab`, `bis` (im Zähler) | Knopf für die Helden am Ort `platz` in den Runden `ab` bis `bis`; jeder Tipp kostet 1 Punkt und zählt 1 |
 | `je`, `kostet` (im Zähler) | `je: { "beutel": 1 }` gibt dem gewählten Helden pro +1 etwas, `kostet: 1` zieht ihm Aktionspunkte ab |
 | `erinnerungen` | Merkzettel für den Spielleiter: `text`, `platz` (Ort), `ab` (`{ zähler: stand }`), `bisZiel` (Zähler), `nichtNach` (Entscheidungen), `treffer` (Knöpfe „−1 Leben“) |
 | `platz`, `nach`, `nichtNach` (im Abschnitt) | `platz` verbindet einen Ort mit der Karte (Kennungen in `supabase/functions/spiel/orte.js`). `nach` zeigt den Abschnitt nur nach einer dieser Entscheidungen, `nichtNach` dann nicht mehr. Bei Abschnitten einer Runde zählt nur, was vorher entschieden war |

@@ -60,3 +60,31 @@ test('Neue Quest: Ausgang steht in der Chronik, „Was geschah“ beginnt leer',
   z = anwenden(z, 'sl', { typ: 'quest_waehlen', quest: 'quest-2' }, zahlen);
   assert.deepEqual([z.chronik[0].ausgang, z.protokoll], ['Gut: Schön.', []]);
 });
+
+test('Geben und Heilen nur am selben Ort', () => {
+  let z = gestartet();
+  z = geh(z, 'krieger', 'platz');
+  z.helden[1].beutel = 2;
+  assert.throws(() => anwenden(z, 'schurke', { typ: 'zug', tat: 'geben', ziel: 'krieger', menge: 1 }, inhalt), /nicht bei dir/);
+});
+
+test('Helfen am Ort zählt selbst, kostet einen Punkt und lässt sich zurücknehmen', () => {
+  const mit = { ...inhalt, zaehler: { ...inhalt.zaehler, damm: { text: 'Damm', ziel: 2, knopf: 'Helfen', platz: 'platz', ab: 1 } } };
+  let z = geh(gestartet(), 'krieger', 'platz');
+  assert.deepEqual(sicht(z, 'krieger', mit).zug.helfen.map((x) => x.id), ['damm']);
+  assert.deepEqual(sicht(z, 'schurke', mit).zug.helfen, []);
+  z = anwenden(z, 'krieger', { typ: 'zug', tat: 'helfen', zaehler: 'damm' }, mit);
+  assert.deepEqual([z.zaehler.damm, z.helden[0].zug.punkte], [1, 1]);
+  z = anwenden(z, 'krieger', { typ: 'zug_zurueck' }, mit);
+  assert.deepEqual([z.zaehler.damm, z.helden[0].zug.punkte], [0, 2]);
+});
+
+test('Eine verschickte Gelegenheit wird nicht noch einmal gezogen, der Aushang geht beim Rundenwechsel ab', () => {
+  let z = sl(gestartet(), { typ: 'gelegenheit', held: 'krieger' });
+  z.gesendet = ['g1'];
+  z = anwenden(z, 'krieger', { typ: 'gelegenheit' }, inhalt, () => 0.99);
+  z = { ...z, gelegenheit: { held: 'krieger', status: 'wartet' }, gesendet: ['g6'] };
+  assert.equal(anwenden(z, 'krieger', { typ: 'gelegenheit' }, inhalt, () => 0.99).gelegenheit.wurf, 5);
+  z = sl(sl(z, { typ: 'brett_text', text: 'Hallo' }), { typ: 'runde' });
+  assert.equal(z.brett.text, '');
+});

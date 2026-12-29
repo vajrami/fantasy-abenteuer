@@ -56,7 +56,7 @@ export const aushang = (s) => s.brett.text && h('section', { class: 'blatt ruf-a
 
 // Kleiner Knopf unter Vorlesetexten: den Text für alle auf das Spielfeld hängen.
 export function zeigeKnopf(s, app, text) {
-  const haengt = s.brett.text === text.trim().slice(0, 600);
+  const haengt = s.brett.text === text.trim().slice(0, 2000);
   return knopf(haengt ? 'Vom Spielfeld nehmen' : 'Auf dem Spielfeld zeigen', () => app.tu({ typ: 'brett_text', text: haengt ? '' : text }), 'leise');
 }
 
@@ -99,7 +99,7 @@ export function brettLeitung(s, app) {
     h('section', { class: 'blatt' }, h('h2', {}, 'Aushang für alle'),
       s.brett.text ? [h('p', { class: 'aushang' }, s.brett.text), knopf('Aushang abnehmen', () => tu({ typ: 'brett_text', text: '' }), 'leise')] : h('p', { class: 'hinweis' }, 'Gerade hängt nichts aus.'),
       h('label', { for: 'aushang' }, 'Neuer Text'),
-      h('textarea', { id: 'aushang', rows: 3, maxlength: 600, value: brett.text, oninput: (e) => { brett.text = e.target.value; } }),
+      h('textarea', { id: 'aushang', rows: 3, maxlength: 2000, value: brett.text, oninput: (e) => { brett.text = e.target.value; } }),
       knopf('Aushängen', async () => { if (brett.text.trim() && await tu({ typ: 'brett_text', text: brett.text })) { brett.text = ''; app.zeichne(); } }, 'zweit')),
     h('section', { class: 'blatt' }, h('h2', {}, 'Großer Bildschirm'),
       h('p', {}, 'Öffne den Link auf Fernseher oder Laptop. Oder öffne dort die Seite und tippe auf „Spielfeld auf großem Bildschirm zeigen“.'),

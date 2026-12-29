@@ -32,7 +32,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
   const melde = (text) => { zettel.textContent = text; zettel.classList.add('da'); clearTimeout(zettelUhr); zettelUhr = setTimeout(() => zettel.classList.remove('da'), 4000); };
 
   // --- Verbindung ---
-  function uebernimm(antwort) {
+  function uebernimm(antwort, eigen = false) {
     if (antwort.inhalt) inhalt = antwort.inhalt;
     if (antwort.gleich || (stand && antwort.version < stand.version)) return false;
     const alt = stand?.sicht;
@@ -45,6 +45,9 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     }
     if (alt && alt.ich?.id !== neu.ich?.id) return true;
     if (neu.gelegenheit && !merk.gelegenheitIn.includes(neu.runde)) merk.gelegenheitIn.push(neu.runde);
+    // Bucht jemand anders Beutel auf mich, sage ich es, sonst trage ich sie doppelt ein.
+    const bekommen = !eigen && neu.rolle !== 'sl' && alt ? neu.ich.beutel - alt.ich.beutel : 0;
+    if (bekommen > 0) { melde(`Du hast ${bekommen} Beutel bekommen.`); navigator.vibrate?.(120); }
     if (alt && neu.rolle !== 'sl') {
       if (spieler.neuePost(alt, neu)) { melde('Du hast neue Post.'); navigator.vibrate?.(120); }
       else if (neu.wahl && !alt.wahl) { merk.tab = 'held'; melde('Du musst dich entscheiden.'); navigator.vibrate?.([80, 60, 80]); }
@@ -100,7 +103,7 @@ export function starte(wurzel, { sende, ladeKarte, speicher = localStorage, takt
     if (beschaeftigt) return false;
     beschaeftigt = true; wurzel.classList.add('wartet');
     try {
-      uebernimm(await sende({ art: 'aktion', ...platz, aktion }));
+      uebernimm(await sende({ art: 'aktion', ...platz, aktion }), true);
       ohneNetz = false; zeichne(nachOben);
       return true;
     } catch (e) {

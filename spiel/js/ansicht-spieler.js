@@ -33,7 +33,8 @@ export function spielerAnsicht(s, app) {
     const unten = ich.leben === 0;
     const leer = unten || !zug.punkte;
     const tat = (name, mehr, aktion, aus = leer) => h('button', { type: 'button', disabled: aus, onclick: () => tu({ typ: 'zug', ...aktion }) }, h('b', {}, name), h('small', {}, mehr));
-    const andere = s.helden.filter((x) => x.id !== ich.id);
+    const hier = (x) => x.ort === ich.ort; // nur wer am selben Ort steht
+    const andere = s.helden.filter((x) => x.id !== ich.id && hier(x));
     const menge = Math.min(Math.max(1, merk.geben || 1), ich.beutel);
     return h('section', { class: 'blatt' },
       h('div', { class: 'zeile' }, h('h2', {}, 'Dein Zug'), punktbild(zug.punkte, s.punkte)),
@@ -42,9 +43,10 @@ export function spielerAnsicht(s, app) {
       h('div', { class: 'taten' },
         geht('schritt') && (zug.nach?.length ? zug.nach.map((ort) => tat(`Nach: ${s.orte[ort]}`, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt', nach: ort }, unten || (!zug.punkte && !zug.gratis)))
           : tat(taten.schritt, zug.gratis ? 'gratis' : punkteText(1), { tat: 'schritt' }, unten || (!zug.punkte && !zug.gratis))),
+        zug.helfen?.map((x) => tat(x.knopf, `${punkteText(1)}, ${x.stand} von ${x.ziel}`, { tat: 'helfen', zaehler: x.id })),
         geht('rasten') && tat(taten.rasten, `${R.rast} Leben zurück`, { tat: 'rasten' }, leer || ich.leben === ich.max),
         geht('aufhelfen') && andere.filter((x) => !x.leben).map((x) => tat(`${x.name} aufhelfen`, punkteText(1), { tat: 'aufhelfen', ziel: x.id })),
-        geht('heilen') && ich.heilt > 0 && s.helden.filter((x) => x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
+        geht('heilen') && ich.heilt > 0 && s.helden.filter((x) => hier(x) && x.leben < x.max && (x.leben || x.id === ich.id)).map((x) => tat(x.id === ich.id ? 'Dich heilen' : `${x.name} heilen`, `${ich.heilt} Leben`, { tat: 'heilen', ziel: x.id })),
         geht('anderes') && tat(taten.anderes, punkteText(1), { tat: 'anderes' })),
       geht('geben') && ich.beutel > 0 && andere.length > 0 && !unten && h('details', { id: 'geben' }, h('summary', {}, 'Beutel weitergeben (1 Punkt)'),
         h('div', { class: 'zeile' }, h('span', {}, 'Wie viele?'), stufen(menge, 'Beutel zum Weitergeben', (d) => { merk.geben = menge + d; app.zeichne(); }, { min: 1, max: ich.beutel })),
@@ -107,16 +109,19 @@ export function spielerAnsicht(s, app) {
     ];
   };
 
+  // Der Aushang ist zugeklappt, damit er die eigenen Knöpfe nicht nach unten schiebt.
+  const zettelbrett = () => s.brett.text && h('details', { id: 'aushang-lesen' }, h('summary', {}, 'Aushang vom Spielleiter lesen'), aushang(s));
+
   const seiten = {
     held: () => [
       wahlblatt(),
       gelegenheit(),
-      aushang(s),
       s.phase === 'lobby' && szene(s.karte),
       s.phase === 'lobby' && h('p', { class: 'hinweis' }, 'Du bist dabei. Sobald alle da sind, startet der Spielleiter die Quest.'),
       s.ergebnis && h('section', { class: 'blatt' }, h('h2', {}, 'Die Quest ist vorbei'), h('p', {}, `${s.texte.sagt}: ${s.ergebnis.text}`),
         h('p', {}, s.ergebnis.gold ? `Du bekommst ${s.ergebnis.gold} Gold.` : 'Diesmal gibt es kein Gold.')),
       zugblatt(),
+      zettelbrett(),
       h('section', { class: 'blatt charakter' },
         h('header', {}, wappen(ich.id), h('div', {}, h('h2', {}, ich.name), h('p', {}, ich.klasse))),
         h('div', { class: 'zeile' }, herzen(ich.leben, ich.max), selbst && stufen(ich.leben, 'Leben', (menge) => tu({ typ: 'leben', menge }), { max: ich.max })),
@@ -161,6 +166,7 @@ export function spielerAnsicht(s, app) {
         merk.drohen = false;
         if (await tu({ typ: 'probe', fertigkeit, extra })) { merk.extra = 0; merk.helfer = 0; app.zeichne(true); }
       };
+      const rufText = s.ruf >= R.rufStark ? '+1 durch guten Ruf' : s.ruf <= R.rufSchwach ? '−1 durch schlechten Ruf' : '';
       const verbraucht = s.zug && (s.zug.probe || !s.zug.punkte);
       const zu = s.phase !== 'quest' || ich.leben === 0 || verbraucht;
       return [
@@ -176,7 +182,7 @@ export function spielerAnsicht(s, app) {
           h('div', { class: 'proben' }, Object.entries(fertigkeiten).filter(([id]) => geprueft(id)).map(([id, name]) => {
             const n = Math.max(1, ich.wuerfel[id] + extra);
             return h('button', { type: 'button', disabled: zu, onclick: () => (id === 'drohen' && folgen ? (merk.drohen = true, app.zeichne()) : wuerfle(id)) },
-              h('b', {}, name), h('span', {}, `${n} Würfel`), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
+              h('b', {}, name), h('span', {}, `${n} Würfel`), id === 'reden' && rufText && h('small', {}, rufText), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
           })),
           merk.drohen && !zu && h('div', { class: 'blatt ruf-auf' }, h('p', { class: 'warnung' }, `Drohen ${folgen}. Wirklich drohen?`),
             h('div', { class: 'knoepfe' }, knopf('Ja, drohen', () => wuerfle('drohen'), 'zweit'), knopf('Lieber nicht', () => { merk.drohen = false; app.zeichne(); }, 'leise'))),
@@ -187,9 +193,9 @@ export function spielerAnsicht(s, app) {
       ];
     },
     dorf: () => [
-      aushang(s),
       s.karte && spielfeld(s, app.karte),
       s.karte && h('p', { class: 'hinweis' }, s.texte.kartenHinweis),
+      zettelbrett(),
       s.karte && h('details', { id: 'regeln' }, h('summary', {}, 'Dein Zug kurz erklärt'), h('p', {}, `Du hast ${s.punkte} Aktionspunkte. 1 Punkt kostet jeweils:`),
         h('ul', { class: 'punkte' }, ['ein Feld laufen', 'eine Probe oder ein Angriff (zusammen höchstens 1 pro Zug)', 'Beutel an jemanden auf deinem Feld geben', `rasten: ${R.rast} Leben zurück`, 'jemandem am Boden aufhelfen'].map((t) => h('li', {}, t))),
         s.abladen && h('p', {}, `Beutel zählen erst, wenn du sie ${s.abladen} legst. Das ist gratis, aber du musst dort stehen.`)),
