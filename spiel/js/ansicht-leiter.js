@@ -138,7 +138,7 @@ export function leiterAnsicht(s, app) {
   };
 
   const abschnitt = (a) => [
-    a.vorlesen?.length > 0 && h('div', { class: 'vorlesen' }, a.vorlesen.map((t) => h('p', {}, fuelle(t))), zeigeKnopf(s, app, a.vorlesen.map(fuelle).join('\n\n'))),
+    a.vorlesen?.length > 0 && h('div', { class: 'brief vorlesen' }, a.vorlesen.map((t) => h('p', {}, fuelle(t))), zeigeKnopf(s, app, a.vorlesen.map(fuelle).join('\n\n'))),
     a.notiz?.length > 0 && h('ul', { class: 'punkte' }, a.notiz.map((t) => h('li', {}, fuelle(t)))),
     a.feld === 'betroffen' && wahl?.betroffen && trifft(),
     a.feld === 'wahl' && wahl && !zweig && wahlfeld(),

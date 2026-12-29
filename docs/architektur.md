@@ -41,7 +41,8 @@ tests/                       node --test
 | Stimmungsbilder | `tools/bilder.py` |
 | Orte und Wege einer Karte | Zeichnung in `tools/*.py` und `supabase/functions/spiel/orte.js` (ein Test vergleicht beide) |
 | Quellen und Lizenzen | `spiel/QUELLEN.md` |
-| Farben, Schriften | `spiel/css/runde.css`, ganz oben |
+| Farben, Schriften | `spiel/css/runde.css`, ganz oben (nach Farbänderungen `python3 tools/rahmen.py`) |
+| Rahmen, Knöpfe, Siegel, Risskanten | `tools/rahmen.py` |
 | Name des Spiels | `spiel/js/config.js` |
 
 Die Handys bekommen die Zahlen und Namen vom Server. Nach Änderungen unter `supabase/` muss die Edge Function neu hochgeladen werden.

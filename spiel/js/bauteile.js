@@ -97,16 +97,18 @@ export function zeitleiste(s) {
   return h('div', { class: 'zeit' }, h('span', {}, jetzt), h('ol', { 'aria-hidden': 'true' },
     Array.from({ length: s.runden }, (_, i) => i + 1).map((r) => h('li', {
       class: [r < s.runde ? 'vorbei' : r === s.runde ? 'jetzt' : '', s.marken.includes(r) ? 'marke' : ''].join(' '),
-    }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))),
-    s.marken.some((r) => r > s.runde) && h('small', { class: 'legende' }, '! heißt: In dieser Runde passiert etwas.'));
+    }, s.marken.includes(r) ? '!' : '')), h('li', { class: `ende${s.runde > s.runden ? ' jetzt' : ''}` }, zeichen('glocke'))));
 }
+const erklaerungen = (s) => [s.marken.some((r) => r > s.runde) && '! heißt: In dieser Runde passiert etwas.', ...s.offen.map((c) => c.hinweis)].filter(Boolean);
 export const punktbild = (punkte, max = R.punkte) => h('span', { class: 'ap', role: 'img', 'aria-label': `${punkte} von ${max} Aktionspunkten` },
   Array.from({ length: max }, (_, i) => h('i', { class: i < punkte ? 'an' : null })));
 
-export const gruppenleiste = (s) => h('div', { class: 'gruppe' },
+export const gruppenleiste = (s, offen) => h('div', { class: 'gruppe' },
   h('div', {}, h('span', {}, `Ruf ${s.ruf}`), skala(s.ruf, 'Ruf der Gruppe')),
   s.offen.map((c) => h('div', {}, c.bild && zeichen(c.bild), h('span', {}, c.ziel == null ? `${c.text} ${c.stand}` : `${c.stand} von ${c.ziel} ${c.einheit || c.text}`))),
-  s.offen.filter((c) => c.hinweis).map((c) => h('small', { class: 'legende' }, c.hinweis)));
+  offen ? erklaerungen(s).map((t) => h('small', { class: 'legende' }, t))
+    : erklaerungen(s).length > 0 && h('details', { id: 'erklaerung', class: 'erklaerung' }, h('summary', { 'aria-label': 'Zeichen erklärt' }, '?'),
+      h('div', {}, erklaerungen(s).map((t) => h('p', {}, t)))));
 
 // Die Schlussseite, für Handys und großen Bildschirm gleich.
 export const abschlussBlatt = (s) => s.abschluss && h('section', { class: 'brief abschluss' }, h('h2', {}, s.abschluss.titel), s.abschluss.text && h('p', {}, s.abschluss.text),
