@@ -23,16 +23,14 @@ export function leiterAnsicht(s, app) {
     const c = s.zaehler[id], regel = inhalt.zaehler[id];
     const buche = (menge) => tu({ typ: 'zaehler', id, menge, held: wer?.id });
     const dazu = [regel.kostet && `zieht ${regel.kostet} Punkt ab`, regel.je && `gibt ${folgeText(regel.je)}`, regel.auch && `zählt auch ${inhalt.zaehler[regel.auch].text}`].filter(Boolean).join(', ');
-    // Die Erfolge des letzten Wurfs mit einem Tipp eintragen, aber nur einmal.
-    const marke = wurf && `${id}:${wurf.nr}`;
-    // Nur ein frischer Wurf von jemandem, der an diesem Ort steht.
-    const dabei = !platz || [undefined, null, platz].includes(s.helden.find((x) => x.id === wurf?.held)?.ort);
-    const offen = wurf?.erfolge > 0 && wurf.runde === s.runde && dabei && regel.proben?.includes(wurf.fertigkeit) && c.stand < c.max && !merk.gebucht?.includes(marke);
+    // Jeder Wurf dieser Runde, der hier passt, lässt sich mit einem Tipp eintragen, jeder nur einmal.
+    const passend = s.proben.filter((p) => p.runde === s.runde && p.erfolge > 0 && regel.proben?.includes(p.fertigkeit)
+      && (!platz || !p.ort || p.ort === platz) && !merk.gebucht?.includes(`${id}:${p.nr}`));
     return h('div', {}, h('div', { class: 'zeile' }, h('span', { class: 'mitbild' }, c.bild && zeichen(c.bild), h('span', {}, c.text, dazu && h('small', {}, `+1 ${dazu}`))),
       stufen(c.stand, c.text, buche, { max: c.max, anzeige: c.ziel == null ? String(c.stand) : `${c.stand} von ${c.ziel}` })),
-    offen && knopf(`${erfolgeText(wurf.erfolge)} von ${name(wurf.held)} eintragen`, async () => {
-      if (await tu({ typ: 'zaehler', id, menge: wurf.erfolge, held: wurf.held })) { (merk.gebucht ||= []).push(marke); app.zeichne(); }
-    }, 'leise'));
+    c.stand < c.max && passend.map((p) => knopf(`${erfolgeText(p.erfolge)} von ${name(p.held)} eintragen`, async () => {
+      if (await tu({ typ: 'zaehler', id, menge: p.erfolge, held: p.held })) { (merk.gebucht ||= []).push(`${id}:${p.nr}`); app.zeichne(); }
+    }, 'leise')));
   };
 
   const wahl = inhalt.wahl;

@@ -159,6 +159,7 @@ const SPIELER = {
       h.zug = { ...zug, punkte: zug.punkte - 1, probe: true };
     }
     wirf(z, zufall, id, a.fertigkeit, grenze(ganz(a.extra ?? 0), -3, 4));
+    z.proben.at(-1).ort = ortVon(z, h, inhalt); // wo gewürfelt wurde, auch wenn der Held weiterläuft
     if (a.fertigkeit !== 'drohen') return;
     const { drohenRuf } = zahlen(z);
     if (wirke(z, { ruf: -drohenRuf }, null, inhalt).ruf) merke(z, `Drohen kostet ${drohenRuf} Ruf.`);
@@ -536,7 +537,7 @@ export function anwenden(alt, rolle, aktion, inhalt, zufall = Math.random) {
 export function sicht(z, rolle, inhalt) {
   const marken = inhalt.marken.map((m) => (m === 'letzte' ? z.runden : m));
   const zweig = z.wahl?.zweig || null;
-  const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
+  const zaehler = ([id, c]) => ({ id, text: c.text, einheit: c.einheit, bild: c.bild, hinweis: c.hinweis, stand: stand(z, inhalt, id), ziel: zaehlerZiel(z, c), max: zaehlerMax(z, c) });
   const abladen = Object.values(inhalt.zaehler).find((c) => c.abladen)?.abladen || null;
   const kopf = {
     regeln: regelnFuer(z), questId: inhalt.id, quest: inhalt.titel, texte: inhalt.texte, karte: inhalt.karte, abladen,

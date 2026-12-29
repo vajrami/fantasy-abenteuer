@@ -18,7 +18,7 @@ export function spielerAnsicht(s, app) {
         knopf(`Hinschauen (${ich.wuerfel.wahrnehmung} Würfel)`, () => tu({ typ: 'gelegenheit' }), 'haupt'));
     }
     if (s.gelegenheit?.status === 'erfolg') return h('section', { class: 'blatt ruf-auf' }, h('h2', {}, 'Du hast etwas bemerkt!'), h('p', {}, 'Gleich kommt Post vom Spielleiter.'));
-    if (s.gelegenheit?.status === 'nichts') return h('section', { class: 'blatt ruf-auf' }, h('h2', {}, 'Hm.'), h('p', {}, 'Kurz war dir, als wäre da etwas.'));
+    if (s.gelegenheit?.status === 'nichts') return h('section', { class: 'blatt ruf-auf' }, h('h2', {}, 'Hm.'), h('p', {}, 'Da war wohl nichts.'));
     return null;
   };
 
@@ -185,7 +185,7 @@ export function spielerAnsicht(s, app) {
           h('div', { class: 'proben' }, Object.entries(fertigkeiten).filter(([id]) => geprueft(id)).map(([id, name]) => {
             const n = Math.max(1, ich.wuerfel[id] + extra);
             return h('button', { type: 'button', disabled: zu, onclick: () => (id === 'drohen' && folgen ? (merk.drohen = true, app.zeichne()) : wuerfle(id)) },
-              h('b', {}, name), h('span', {}, `${n} Würfel`), id === 'reden' && rufText && h('small', {}, rufText), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
+              h('b', {}, name), h('span', {}, `${n} Würfel`), helfer > 0 && h('small', {}, 'Helfer schon dabei'), id === 'reden' && rufText && h('small', {}, rufText), id === 'drohen' && h('small', {}, `kostet ${R.drohenRuf} Ruf`));
           })),
           merk.drohen && !zu && h('div', { class: 'blatt ruf-auf' }, h('p', { class: 'warnung' }, `Drohen ${folgen}. Wirklich drohen?`),
             h('div', { class: 'knoepfe' }, knopf('Ja, drohen', () => wuerfle('drohen'), 'zweit'), knopf('Lieber nicht', () => { merk.drohen = false; app.zeichne(); }, 'leise'))),
